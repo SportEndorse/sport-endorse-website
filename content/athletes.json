@@ -126,7 +126,15 @@
         "Ambasciatore",
         "Content"
       ],
-      "photo": "images/athletes/miky-zanirato.jpg"
+      "photo": "images/athletes/miky-zanirato.jpg",
+      "sport_en": "HYROX",
+      "loc_en": "Italy / UK",
+      "tags_en": [
+        "HYROX",
+        "Ambassador",
+        "Content"
+      ],
+      "bio_en": "HYROX PRO athlete and personal trainer, founder of MZ9 Fitness. Competes in the Pro division of the international HYROX circuit, where strength and endurance count equally. Lives and trains between Italy and the UK."
     },
     {
       "ini": "RM",
@@ -140,7 +148,15 @@
         "Ambasciatore",
         "Content"
       ],
-      "photo": "images/athletes/rodrigo-mattiuz.jpg"
+      "photo": "images/athletes/rodrigo-mattiuz.jpg",
+      "sport_en": "Cycling",
+      "loc_en": "Italy / UK",
+      "tags_en": [
+        "Cycling",
+        "Ambassador",
+        "Content"
+      ],
+      "bio_en": "Road cyclist and content creator, a natural climber based in London who races with London Dynamo. From criteriums and climbs to tech reviews, he brings cycling to an engaged community across Italy and the UK."
     },
     {
       "ini": "MA",
@@ -148,13 +164,21 @@
       "name": "Matteo Agostini",
       "sport": "Corsa in montagna",
       "loc": "Italia",
-      "bio": "Runner italiano specializzato nella corsa in montagna e nel trail running. Dai vertical alle skyrace, gareggia su sentieri e vette portando il pubblico tra le montagne piu belle d'Italia.",
+      "bio": "Runner italiano specializzato nella corsa in montagna e nel trail running. Dai vertical alle skyrace, gareggia su sentieri e vette portando il pubblico tra le montagne più belle d'Italia.",
       "tags": [
         "Corsa in montagna",
         "Ambasciatore",
         "Eventi"
       ],
-      "photo": "images/athletes/matteo-agostini.jpg"
+      "photo": "images/athletes/matteo-agostini.jpg",
+      "sport_en": "Mountain running",
+      "loc_en": "Italy",
+      "tags_en": [
+        "Mountain running",
+        "Ambassador",
+        "Events"
+      ],
+      "bio_en": "Italian runner specialising in mountain and trail running. From vertical races to skyraces, he competes on trails and summits, taking his audience into some of Italy's most beautiful mountains."
     },
     {
       "ini": "AA",
@@ -162,13 +186,21 @@
       "name": "Antonella Andriollo",
       "sport": "HYROX",
       "loc": "Latina, Italia",
-      "bio": "Atleta HYROX e runner di Latina, con un lungo percorso da ambassador per brand del running e del fitness. Gareggia nel circuito HYROX, anche in doppio, e racconta allenamento, costanza e mentalita a una community che la segue da anni.",
+      "bio": "Atleta HYROX e runner di Latina, con un lungo percorso da ambassador per brand del running e del fitness. Gareggia nel circuito HYROX, anche in doppio, e racconta allenamento, costanza e mentalità a una community che la segue da anni.",
       "tags": [
         "HYROX",
         "Ambasciatrice",
         "Content"
       ],
-      "photo": "images/athletes/antonella-andriollo.jpg"
+      "photo": "images/athletes/antonella-andriollo.jpg",
+      "sport_en": "HYROX",
+      "loc_en": "Latina, Italy",
+      "tags_en": [
+        "HYROX",
+        "Ambassador",
+        "Content"
+      ],
+      "bio_en": "HYROX athlete and runner from Latina with a long track record as an ambassador for running and fitness brands. Races on the HYROX circuit, including doubles, and shares training, consistency and mindset with a long-standing community."
     },
     {
       "ini": "CM",
@@ -182,7 +214,15 @@
         "Ambasciatrice",
         "Eventi"
       ],
-      "photo": "images/athletes/chiara-mantovan.jpg"
+      "photo": "images/athletes/chiara-mantovan.jpg",
+      "sport_en": "Cycling",
+      "loc_en": "Padua, Italy",
+      "tags_en": [
+        "Cycling",
+        "Ambassador",
+        "Events"
+      ],
+      "bio_en": "Cyclist and endurance runner from Padua. From the New York and Venice marathons to mountain trails and road cycling, she is an ambassador for cycling and outdoor brands and covers gran fondos and events on her channels."
     }
   ],
   "dach": [
@@ -198,7 +238,15 @@
         "Botschafterin",
         "Content"
       ],
-      "photo": "images/athletes/alina-weidlich.jpg"
+      "photo": "images/athletes/alina-weidlich.jpg",
+      "sport_en": "CrossFit",
+      "loc_en": "Berlin, Germany",
+      "tags_en": [
+        "CrossFit",
+        "Ambassador",
+        "Content"
+      ],
+      "bio_en": "CrossFit athlete and weightlifter from Berlin who qualified as world number one for the 2026 CrossFit Adaptive Games in California. Tells a story of setbacks, discipline and comeback on her sport's biggest stage."
     },
     {
       "ini": "ND",
@@ -212,7 +260,15 @@
         "Botschafterin",
         "Content"
       ],
-      "photo": "images/athletes/nathalie-duerbeck.jpg"
+      "photo": "images/athletes/nathalie-duerbeck.jpg",
+      "sport_en": "HYROX",
+      "loc_en": "Austria",
+      "tags_en": [
+        "HYROX",
+        "Ambassador",
+        "Content"
+      ],
+      "bio_en": "Hybrid athlete and content creator from Austria. Races HYROX in singles and doubles, most recently at the European Championships, and shares training, running and functional fitness with a fast-growing community."
     },
     {
       "ini": "AL",
@@ -226,7 +282,15 @@
         "Botschafterinnen",
         "Events"
       ],
-      "photo": "images/athletes/hahnertwins.jpg"
+      "photo": "images/athletes/hahnertwins.jpg",
+      "sport_en": "Marathon",
+      "loc_en": "Germany",
+      "tags_en": [
+        "Marathon",
+        "Ambassadors",
+        "Events"
+      ],
+      "bio_en": "The Hahner twins: identical twins and marathon runners who represented Germany at the 2016 Olympic Games in Rio. Today runners, speakers and authors, and one of the best-known running brands in the German-speaking world."
     },
     {
       "ini": "FW",
@@ -240,7 +304,15 @@
         "Botschafter",
         "Content"
       ],
-      "photo": "images/athletes/felix-wiemers.jpg"
+      "photo": "images/athletes/felix-wiemers.jpg",
+      "sport_en": "Freeride skiing",
+      "loc_en": "Zillertal, Austria",
+      "tags_en": [
+        "Freeride",
+        "Ambassador",
+        "Content"
+      ],
+      "bio_en": "German freeride skier based in the Zillertal with podium finishes on the Freeride World Tour. A former Bundesliga gymnast, film protagonist and long-time partner of ski, outdoor and camera brands."
     },
     {
       "ini": "MB",
@@ -254,7 +326,15 @@
         "Botschafter",
         "Content"
       ],
-      "photo": "images/athletes/matthias-buhler.jpg"
+      "photo": "images/athletes/matthias-buhler.jpg",
+      "sport_en": "Athletics",
+      "loc_en": "Germany",
+      "tags_en": [
+        "Athletics",
+        "Ambassador",
+        "Content"
+      ],
+      "bio_en": "German 110 m hurdler who has competed at the Olympic Games and at World and European Championships. A multiple German champion, now an ambassador for athletics, running and performance brands."
     },
     {
       "ini": "PP",
@@ -268,7 +348,15 @@
         "Botschafter",
         "Content"
       ],
-      "photo": "images/athletes/peter-plavec.jpg"
+      "photo": "images/athletes/peter-plavec.jpg",
+      "sport_en": "Ice & open-water swimming",
+      "loc_en": "Austria",
+      "tags_en": [
+        "Endurance",
+        "Ambassador",
+        "Content"
+      ],
+      "bio_en": "Austrian ice and open-water swimmer who competes in extreme open-water endurance events and ice-swimming competitions. Stands for willpower, cold and adventure, and works with outdoor, endurance and health brands."
     }
   ],
   "dutch": [
@@ -284,7 +372,15 @@
         "Ambassadeur",
         "Content"
       ],
-      "photo": "images/athletes/nathalie-erfanipour.jpg"
+      "photo": "images/athletes/nathalie-erfanipour.jpg",
+      "sport_en": "HYROX",
+      "loc_en": "Netherlands",
+      "tags_en": [
+        "HYROX",
+        "Ambassador",
+        "Content"
+      ],
+      "bio_en": "Hybrid athlete and content creator from the Netherlands who races HYROX and shares her training, running and functional fitness with a growing community. A good fit for fitness, nutrition and sportswear brands that want to reach an active, training audience."
     },
     {
       "ini": "NvE",
@@ -298,7 +394,15 @@
         "Ambassadeur",
         "Events"
       ],
-      "photo": "images/athletes/noel-van-t-end.jpg"
+      "photo": "images/athletes/noel-van-t-end.jpg",
+      "sport_en": "Judo",
+      "loc_en": "Netherlands",
+      "tags_en": [
+        "Judo",
+        "Ambassador",
+        "Events"
+      ],
+      "bio_en": "Dutch judoka and world champion in the under-90 kg category (Tokyo 2019), with Olympic Games and several European podiums to his name. A recognisable face of Dutch judo who stands for discipline, respect and perseverance."
     },
     {
       "ini": "KvD",
@@ -312,7 +416,15 @@
         "Ambassadeur",
         "Content"
       ],
-      "photo": "images/athletes/kayleigh-van-dooren.jpg"
+      "photo": "images/athletes/kayleigh-van-dooren.jpg",
+      "sport_en": "Football",
+      "loc_en": "Netherlands / Italy",
+      "tags_en": [
+        "Football",
+        "Ambassador",
+        "Content"
+      ],
+      "bio_en": "Netherlands international midfielder who moved from PSV and FC Twente (league title, KNVB Cup and Champions League) to AC Milan in Serie A. Fought back from a serious knee injury - a strong story for brands around women's football and recovery."
     },
     {
       "ini": "GC",
@@ -326,7 +438,15 @@
         "Ambassadeur",
         "Events"
       ],
-      "photo": "images/athletes/glen-cuyle.jpg"
+      "photo": "images/athletes/glen-cuyle.jpg",
+      "sport_en": "Gymnastics",
+      "loc_en": "Belgium",
+      "tags_en": [
+        "Gymnastics",
+        "Ambassador",
+        "Events"
+      ],
+      "bio_en": "Belgian gymnast and Olympian (Paris 2024) who represents Belgium as an all-rounder at European and World Championships. One of the faces of Belgian men's gymnastics, with a young, sporty following in Flanders."
     },
     {
       "ini": "WD",
@@ -340,7 +460,15 @@
         "Ambassadeur",
         "Content"
       ],
-      "photo": "images/athletes/wout-dheer.jpg"
+      "photo": "images/athletes/wout-dheer.jpg",
+      "sport_en": "Volleyball",
+      "loc_en": "Belgium / Italy",
+      "tags_en": [
+        "Volleyball",
+        "Ambassador",
+        "Content"
+      ],
+      "bio_en": "Belgian volleyball player and Red Dragon who plays as a middle blocker in Italy's SuperLega, one of the strongest leagues in the world. Combines international elite sport with a growing profile in Flanders."
     },
     {
       "ini": "JV",
@@ -354,7 +482,15 @@
         "Ambassadeur",
         "Content"
       ],
-      "photo": "images/athletes/julie-vanloo.jpg"
+      "photo": "images/athletes/julie-vanloo.jpg",
+      "sport_en": "Basketball",
+      "loc_en": "Belgium / USA",
+      "tags_en": [
+        "Basketball",
+        "Ambassador",
+        "Content"
+      ],
+      "bio_en": "Point guard for the Belgian Cats, European champion and Olympian, with experience in the WNBA and Europe's top competitions. One of Belgium's best-known sportswomen, strong on social media and loved for her energy on and off the court."
     },
     {
       "ini": "SG",
@@ -368,7 +504,15 @@
         "Ambassadeur",
         "Events"
       ],
-      "photo": "images/athletes/sander-gille.jpg"
+      "photo": "images/athletes/sander-gille.jpg",
+      "sport_en": "Tennis",
+      "loc_en": "Belgium",
+      "tags_en": [
+        "Tennis",
+        "Ambassador",
+        "Events"
+      ],
+      "bio_en": "Belgian doubles specialist with multiple ATP titles and a regular in Belgium's Davis Cup team. Travels the ATP Tour year-round, from Grand Slams to Masters events, and is an attractive partner for travel, apparel and lifestyle brands."
     }
   ],
   "ireland": [

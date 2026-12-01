@@ -192,11 +192,11 @@ collections:
               - label: "Industry"
                 name: "industry"
                 widget: "select"
-                options: [{label: "Healthcare & Pharma", value: "healthcare"}, {label: "Wellness & Nutrition", value: "wellness"}, {label: "Food & Drink", value: "fmcg"}, {label: "Retail & Fashion", value: "retail"}, {label: "Finance & Insurance", value: "finance"}, {label: "Corporate & Events", value: "corporate"}, {label: "Media & Broadcast", value: "media"}, {label: "Tech", value: "tech"}, {label: "Beauty & Skincare", value: "beauty"}, {label: "Sport & Sportswear", value: "sport"}]
+                options: [{label: "Healthcare & Pharma", value: "healthcare"}, {label: "Wellness & Nutrition", value: "wellness"}, {label: "Food & Drink", value: "fmcg"}, {label: "Retail & Fashion", value: "retail"}, {label: "Finance & Insurance", value: "finance"}, {label: "Corporate & Events", value: "corporate"}, {label: "Media & Broadcast", value: "media"}, {label: "Tech", value: "tech"}, {label: "Beauty & Skincare", value: "beauty"}, {label: "Sport & Sportswear", value: "sport"}, {label: "Automotive", value: "automotive"}]
               - label: "Campaign type"
                 name: "ctype"
                 widget: "select"
-                options: [{label: "Brand ambassador", value: "ambassador"}, {label: "Social campaign", value: "social"}, {label: "Speaking & events", value: "speaking"}, {label: "Athlete programme", value: "seeding"}, {label: "Campaign activation", value: "activation"}, {label: "Punditry & podcast", value: "punditry"}]
+                options: [{label: "Brand ambassador", value: "ambassador"}, {label: "Social campaign", value: "social"}, {label: "Speaking & events", value: "speaking"}, {label: "Athlete programme", value: "seeding"}, {label: "Campaign activation", value: "activation"}, {label: "Punditry & podcast", value: "punditry"}, {label: "TV appearance", value: "tv"}]
               - label: "Region"
                 name: "region"
                 widget: "select"

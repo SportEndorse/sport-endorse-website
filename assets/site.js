@@ -25,7 +25,27 @@
      Cloudflare adds CF-IPCountry; map it to one of these codes at the edge. */
   var REGIONS = ["us", "uk", "ie", "eu", "it", "de", "nl", "za", "row"];
 
+  /* Regional English editions (/us/ /uk/ /ie/ /za/): the region is fixed by
+     the URL and already resolved in the HTML at build time. */
+  var EDITION = document.documentElement.getAttribute("data-edition");
+  var ED = window.SE_ED || { regions: ["us", "uk", "ie", "za"],
+    slugs: ["index.html", "brands.html", "athletes.html", "subscription.html", "sports-agencies.html"] };
+
+  function pageLang() { return (document.documentElement.lang || "en").slice(0, 2).toLowerCase(); }
+
+  // Navigation targets are root-absolute, so they work whether a page is
+  // reached as /uk, /uk/, /uk/brands or /uk/brands.html.
+  function upToRoot() { return "/"; }
+
+  // Navigate to the canonical (clean) form of a root-absolute path:
+  // /es/brands.html -> /es/brands, /uk/index.html -> /uk, /index.html -> /
+  function go(path) {
+    var p = path.replace(/\.html$/, "").replace(/\/index$/, "").replace(/\/$/, "");
+    location.href = p || "/";
+  }
+
   function detectRegion() {
+    if (EDITION) return document.documentElement.getAttribute("data-region") || EDITION;
     var saved = store.get("se-region");
     if (saved && REGIONS.indexOf(saved) > -1) return saved;  // explicit choice (future)
     var ip = readCookie("se-geo");  // set at the edge by Vercel middleware (true IP)
@@ -96,26 +116,52 @@
   var LOCALIZED = ["index.html", "brands.html", "talent.html", "athletes.html",
                    "subscription.html", "about.html", "faqs.html"];
 
+  var FOLDERS = ["es", "fr", "de", "it", "nl", "us", "uk", "ie", "za"];
   function pageSlug() {
-    var seg = (location.pathname.split("/").pop() || "index.html");
-    return seg.indexOf(".html") > -1 ? seg : "index.html";
+    // Handles clean URLs (/brands, /uk/brands) as well as /brands.html
+    var seg = location.pathname.split("/").pop() || "";
+    if (!seg || FOLDERS.indexOf(seg) > -1) return "index.html";
+    return seg.indexOf(".html") > -1 ? seg : seg + ".html";
   }
 
   function switchLang(target) {
-    store.set("se-lang", target);
-    var current = document.documentElement.lang || "en";
-    if (target === current) return;
     var slug = pageSlug();
+    var up = upToRoot();
+    // Regional English edition picked (us/uk/ie/za)
+    if (ED.regions.indexOf(target) > -1) {
+      store.set("se-lang", "en");
+      store.set("se-region", target);
+      if (target === EDITION) return;
+      var parts = location.pathname.replace(/^\/+/, "").split("/");
+      // a site-root page, or a page directly inside a language/edition folder
+      var topLevel = parts.length <= 1 || (parts.length === 2 && FOLDERS.indexOf(parts[0]) > -1);
+      var inEnglish = pageLang() === "en";
+      if (topLevel && ED.slugs.indexOf(slug) > -1) {
+        go(up + target + "/" + slug);      // page has a regional edition
+      } else if (EDITION || !inEnglish) {
+        go(up + (topLevel ? slug : ""));   // leave the folder for English
+      } else {
+        applyRegion(target);                           // no edition: re-show this page for the region
+      }
+      return;
+    }
+    store.set("se-lang", target);
+    var current = pageLang();
+    if (target === "en" && EDITION) {          // edition -> global English
+      store.set("se-region", "");
+      go(up + slug);
+      return;
+    }
+    if (target === current) return;
     var avail = (window.SE_LOC && window.SE_LOC[slug]) || [];
     var hasTarget = target === "en" || avail.indexOf(target) > -1;
     if (LOCALIZED.indexOf(slug) > -1 || avail.length) {
-      var up = current === "en" ? "" : "../";
       if (hasTarget) {
-        location.href = up + (target === "en" ? "" : target + "/") + slug;
+        go(up + (target === "en" ? "" : target + "/") + slug);
       } else {
         // page not translated into the target language: go to that language's
         // homepage rather than a dead end
-        location.href = up + (target === "en" ? "" : target + "/");
+        go(up + (target === "en" ? "" : target + "/"));
       }
       return;
     }
@@ -263,7 +309,7 @@
     var DIS = { es: "Cerrar", fr: "Fermer", de: "Schlie\u00dfen", it: "Chiudi", nl: "Sluiten", en: "Dismiss" };
     try { if (localStorage.getItem("se-lang-suggest") === "off") return; } catch (e) {}
     if (store.get("se-lang")) return;                 // user already chose a language
-    var cur = (document.documentElement.lang || "en").slice(0, 2).toLowerCase();
+    var cur = pageLang();
     var langs = navigator.languages || [navigator.language || ""];
     var pref = null;
     for (var i = 0; i < langs.length; i++) {
@@ -297,24 +343,62 @@
     document.body.appendChild(bar);
   }
 
+  /* ---------- regional edition suggestion ----------
+     On a global English page that also exists as a regional edition, offer
+     the visitor's edition (from the edge geo cookie / browser hints). Never
+     auto-redirects - Google and people both keep the URL they asked for. */
+  function editionSuggest(region) {
+    if (EDITION || pageLang() !== "en") return;
+    if (ED.regions.indexOf(region) < 0) return;
+    if (ED.slugs.indexOf(pageSlug()) < 0) return;
+    if (store.get("se-region")) return;                       // explicit choice already made
+    try { if (localStorage.getItem("se-ed-suggest") === "off") return; } catch (e) {}
+    if (document.querySelector(".langbar")) return;           // don't stack banners
+    var NAME = { us: "the USA", uk: "the UK", ie: "Ireland", za: "South Africa" };
+    var bar = document.createElement("div");
+    bar.className = "langbar";
+    bar.setAttribute("role", "region");
+    bar.setAttribute("aria-label", "Regional site");
+    var span = document.createElement("span");
+    span.textContent = "Visiting from " + NAME[region] + "? See athletes, campaigns and pricing for your market.";
+    var go = document.createElement("button");
+    go.className = "langbar-go"; go.type = "button";
+    go.textContent = "View the " + region.toUpperCase() + " site";
+    var x = document.createElement("button");
+    x.className = "langbar-x"; x.type = "button";
+    x.setAttribute("aria-label", "Dismiss");
+    x.innerHTML = "&#10005;";
+    go.addEventListener("click", function () { switchLang(region); });
+    x.addEventListener("click", function () {
+      try { localStorage.setItem("se-ed-suggest", "off"); } catch (e) {}
+      if (bar.parentNode) bar.parentNode.removeChild(bar);
+    });
+    bar.appendChild(span); bar.appendChild(go); bar.appendChild(x);
+    document.body.appendChild(bar);
+  }
+
   /* ---------- boot ---------- */
   document.addEventListener("DOMContentLoaded", function () {
     var region = detectRegion();
     applyRegion(region);
 
-    var pageLang = document.documentElement.lang || "en";
+    var lang = pageLang();
     var saved = store.get("se-lang");
-    if (pageLang === "en") {
+    if (EDITION) {
+      var ep = document.querySelectorAll("select[data-lang-picker]");
+      for (var q = 0; q < ep.length; q++) ep[q].value = EDITION;
+    } else if (lang === "en") {
       // On English pages the dictionary handles chrome strings if a
       // non-English preference is stored (native builds cover the rest).
       applyLang(saved && I18N[saved] ? saved : "en");
     } else {
       // Native locale page: content is already translated; just sync pickers.
       var pickers = document.querySelectorAll("select[data-lang-picker]");
-      for (var k = 0; k < pickers.length; k++) pickers[k].value = pageLang;
+      for (var k = 0; k < pickers.length; k++) pickers[k].value = lang;
     }
 
     langSuggest();
+    editionSuggest(region);
 
     document.addEventListener("change", function (e) {
       if (e.target.matches("select[data-region-picker]")) {

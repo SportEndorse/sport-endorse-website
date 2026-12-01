@@ -2,7 +2,7 @@
   "members": [
     {
       "name": "Declan Bourke",
-      "role": "COO + Founder",
+      "role": "Co-Founder & COO",
       "loc": "Ireland",
       "photo": "/images/teamPhotos/declan-bourke-headshot.webp",
       "hue": 210,
@@ -10,7 +10,7 @@
     },
     {
       "name": "Trevor Twamley",
-      "role": "CEO + Founder",
+      "role": "Co-Founder & CEO",
       "loc": "Ireland",
       "photo": "/images/teamPhotos/trevor-twamley-headshot.webp",
       "hue": 42,
@@ -66,7 +66,7 @@
     },
     {
       "name": "Liam Forster",
-      "role": "Lead Generation Manager",
+      "role": "Marketing Operations Manager",
       "loc": "Ireland",
       "photo": "/images/teamPhotos/liam-forster-min.webp",
       "hue": 42,
@@ -74,7 +74,7 @@
     },
     {
       "name": "Clara Gómez",
-      "role": "Market Growth Executive",
+      "role": "USA Market and Partnerships Lead",
       "loc": "Ireland",
       "photo": "/images/teamPhotos/clara-gomez-headshot.webp",
       "hue": 265,

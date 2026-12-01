@@ -8,6 +8,7 @@ import os, json, html, datetime, re, posixpath
 
 BASE = "https://www.sportendorse.com"
 TODAY = datetime.date.today().isoformat()
+COMPARE_REVIEWED = "30 Nov 2026"  # date the competitor comparison was last checked by hand
 
 # ---- CMS content loading -----------------------------------------------------
 # Decap CMS (/admin/) edits the JSON files in content/. Anything present there
@@ -80,6 +81,31 @@ LOC_AVAIL = {s: set(LOCALES) for s in LOCALIZED_SLUGS}
 LOC_AVAIL["compare-athlete-marketing-platforms.html"] = {"nl"}
 LOC_AVAIL["success-stories.html"] = {"nl"}
 
+_TRAIL = " -–—×|:,;&/("
+
+def seo_title(base, suffix="", limit=60):
+    """Title of at most `limit` chars that ends on a whole word: base+suffix if it
+    fits, else base alone, else base cut back to the last full word."""
+    base = " ".join(str(base).split())
+    if len(base + suffix) <= limit:
+        return base + suffix
+    if len(base) <= limit:
+        return base
+    cut = base[:limit + 1].rsplit(" ", 1)[0].rstrip(_TRAIL)
+    return cut
+
+def seo_desc(text, limit=155):
+    """Meta description of at most `limit` chars ending on a full word -
+    preferably at a sentence end."""
+    text = " ".join(str(text).split())
+    if len(text) <= limit:
+        return text
+    window = text[:limit]
+    end = max(window.rfind(". "), window.rfind("! "), window.rfind("? "))
+    if end >= 80:
+        return window[:end + 1]
+    return window[:limit - 1].rsplit(" ", 1)[0].rstrip(_TRAIL) + "…"
+
 def canon(slug, lang="en"):
     # Clean (extension-less) canonical URLs, matching the old site's URL scheme
     # and the SEO master's New-URL column. Vercel cleanUrls serves x.html at /x
@@ -93,11 +119,24 @@ def canon(slug, lang="en"):
     else:
         p = slug.rstrip("/")
     base = BASE if lang == "en" else f"{BASE}/{lang}"
-    return f"{base}/{p}" if p else f"{base}/"
+    if not p:
+        # vercel.json has trailingSlash:false, so /es/ 308-redirects to /es.
+        # Canonicals and hreflang must name the URL that actually returns 200.
+        return f"{BASE}/" if lang == "en" else base
+    return f"{base}/{p}"
+
+from geo_editions import EDITIONS, EDITION_SLUGS, resolve_geo, keep_links_in_edition
+
+def edition_alternates(slug):
+    """(hreflang, url) pairs for the regional English editions of a page."""
+    if slug not in EDITION_SLUGS:
+        return []
+    return [(EDITIONS[cc][1], canon(slug, cc)) for cc in EDITIONS]
 
 def hreflang_links(slug):
     langs = LOC_AVAIL.get(slug, ())
     out = [f'<link rel="alternate" hreflang="en" href="{canon(slug)}">']
+    out += [f'<link rel="alternate" hreflang="{h}" href="{u}">' for h, u in edition_alternates(slug)]
     out += [f'<link rel="alternate" hreflang="{l}" href="{canon(slug, l)}">' for l in LOCALES if l in langs]
     out.append(f'<link rel="alternate" hreflang="x-default" href="{canon(slug)}">')
     return "\n".join(out)
@@ -149,16 +188,16 @@ ENTITY = {
     "founded": "2016",
     "launched": "early 2021",
     "founders": ["Trevor Twamley", "Declan Bourke"],
-    "athletes": "12,000+ verified athletes and creators",
+    "athletes": "12,000+ verified elite athletes",
     "sports": "280+ sports",
-    "countries": "85+ countries",
+    "countries": "120+ countries",
     "hq": "Dublin, Ireland",
     "us_office": "Indianapolis, USA",
 }
 ENTITY.update({k: v for k, v in (_load_json("content/entity.json") or {}).items() if v})
 
 # ---- Brand logo wall (CMS-editable via content/settings.json) ----------------
-LOGOS = [{"name": "Puma", "image": "images/logos/puma.svg"}, {"name": "WHOOP", "image": "images/logos/whoop.svg"}, {"name": "Kellogg's", "image": "images/logos/kelloggs.svg"}, {"name": "PwC", "image": "images/logos/pwc.svg"}, {"name": "Red Bull", "image": "images/logos/red-bull.svg"}, {"name": "Skechers", "image": "images/logos/skechers.svg"}, {"name": "Optimum Nutrition", "image": "images/logos/optimum-nutrition.svg"}, {"name": "Specsavers", "image": "images/logos/specsavers.svg"}, {"name": "Sports Direct", "image": "images/logos/sports-direct.svg"}, {"name": "Alpro", "image": "images/logos/alpro.svg"}, {"name": "ISDIN", "image": "images/logos/isdin.svg"}, {"name": "Pringles", "image": "images/logos/pringles.svg"}, {"name": "Grant Thornton", "image": "images/logos/grant-thornton.svg"}, {"name": "Active Iron", "image": "images/logos/active-iron.svg"}, {"name": "Uniphar / AYA", "image": "images/logos/uniphar.svg"}, {"name": "Glanbia", "image": "images/logos/glanbia.svg"}, {"name": "Dalata Hotels", "image": "images/logos/dalata.svg"}, {"name": "Movember", "image": "images/logos/movember.svg"}, {"name": "Shokz", "image": "images/logos/shokz.svg"}, {"name": "Hard Rock Cafe", "image": "images/logos/hard-rock-cafe.svg"}, {"name": "SKINS", "image": "images/logos/skins.svg"}, {"name": "Uriage", "image": "images/logos/uriage.svg"}, {"name": "Lovable", "image": "images/logos/lovable.svg"}, {"name": "HoverAir", "image": "images/logos/hoverair.png"}]
+LOGOS = [{"name": "Puma", "image": "images/logos/puma.svg"}, {"name": "WHOOP", "image": "images/logos/whoop.svg"}, {"name": "Kellogg's", "image": "images/logos/kelloggs.svg"}, {"name": "PwC", "image": "images/logos/pwc.svg"}, {"name": "Red Bull", "image": "images/logos/red-bull.svg"}, {"name": "Skechers", "image": "images/logos/skechers.svg"}, {"name": "Optimum Nutrition", "image": "images/logos/optimum-nutrition.svg"}, {"name": "Specsavers", "image": "images/logos/specsavers.svg"}, {"name": "Sports Direct", "image": "images/logos/sports-direct.svg"}, {"name": "Alpro", "image": "images/logos/alpro.svg"}, {"name": "ISDIN", "image": "images/logos/isdin.svg"}, {"name": "Pringles", "image": "images/logos/pringles.svg"}, {"name": "Grant Thornton", "image": "images/logos/grant-thornton.svg"}, {"name": "Active Iron", "image": "images/logos/active-iron.svg"}, {"name": "Uniphar (AYA)", "image": "images/logos/uniphar.svg"}, {"name": "Glanbia", "image": "images/logos/glanbia.svg"}, {"name": "Dalata Hotel Group", "image": "images/logos/dalata.svg"}, {"name": "Movember", "image": "images/logos/movember.svg"}, {"name": "Shokz", "image": "images/logos/shokz.svg"}, {"name": "Hard Rock Cafe", "image": "images/logos/hard-rock-cafe.svg"}, {"name": "SKINS", "image": "images/logos/skins.svg"}, {"name": "Uriage", "image": "images/logos/uriage.svg"}, {"name": "Lovable", "image": "images/logos/lovable.svg"}, {"name": "HoverAir", "image": "images/logos/hoverair.png"}]
 if _settings.get("logos"):
     LOGOS = _settings["logos"]
 
@@ -187,7 +226,7 @@ _LOGO_SCALE = {l.get("name"): l.get("scale") for l in LOGOS if l.get("scale")}
 BRANDS_SHOWCASE = [
   ("Puma", "Global sportswear and footwear", ["Global"]),
   ("WHOOP", "Wearable fitness and recovery tech", ["US", "UK", "Global"]),
-  ("Red Bull", "Energy drinks and sports", ["Global"]),
+  ("Red Bull", "Energy drinks and sports marketing", ["Global"]),
   ("Kellogg's", "Breakfast cereals and foods", ["Global"]),
   ("PwC", "Professional services - audit, tax, consulting", ["Global"]),
   ("Specsavers", "Optical and audiology retail", ["UK", "Ireland", "Europe"]),
@@ -196,7 +235,7 @@ BRANDS_SHOWCASE = [
   ("Active Iron", "Iron supplements and everyday health", ["Ireland", "UK", "US"]),
   ("Skechers", "Comfort footwear and apparel", ["Global"]),
   ("Glanbia", "Nutrition and performance brands", ["Ireland", "US", "Global"]),
-  ("Dalata Hotels", "Hospitality - Clayton & Maldron hotels", ["Ireland", "UK"]),
+  ("Dalata Hotel Group", "Hospitality - Clayton & Maldron hotels", ["Ireland", "UK"]),
 ]
 
 def brand_card(name, desc, markets, prefix=""):
@@ -248,6 +287,12 @@ NAV = [
     ("success-stories.html", "Success Stories", "nav.stories"),
 ]
 
+# Language picker: English global + regional English editions, then other languages.
+LANG_OPTIONS = ('<optgroup label="English"><option value="en">EN \u00b7 Global</option>'
+                + "".join(f'<option value="{cc}">EN \u00b7 {cc.upper()}</option>' for cc in EDITIONS)
+                + '</optgroup><optgroup label="Languages"><option value="es">ES</option><option value="de">DE</option>'
+                '<option value="fr">FR</option><option value="it">IT</option><option value="nl">NL</option></optgroup>')
+
 def header(active):
     items = "".join(
         f'<li><a href="{h}"{" aria-current=\"page\"" if h == active else ""} data-i18n="{key}">{label}</a></li>'
@@ -257,9 +302,8 @@ def header(active):
   <button class="menu-toggle" aria-expanded="false" aria-controls="mainnav">Menu</button>
   <ul id="mainnav">{items}</ul>
   <div class="push">
-    <select class="chip" data-lang-picker aria-label="Choose language">
-      <option value="en">EN</option><option value="es">ES</option><option value="de">DE</option>
-      <option value="fr">FR</option><option value="it">IT</option><option value="nl">NL</option>
+    <select class="chip" data-lang-picker aria-label="Choose language or region">
+      {LANG_OPTIONS}
     </select>
     <a class="btn ghost sm" href="https://platform.sportendorse.com/login">Login</a>
     <a class="btn gold sm" href="demo.html" data-i18n="cta.demo">Book a Demo</a>
@@ -315,9 +359,9 @@ def footer():
 <script src="assets/i18n-avail.js"></script>
 <script src="assets/site.js" defer></script>\n<script src="assets/motion.js" defer></script>"""
 
-TICKER_ITEMS = ("<span>HQ <b>Dublin, Ireland</b></span><span><b>12,000+</b> verified athletes &amp; creators</span>"
-"<span><b>280+</b> sports</span><span><b>85+</b> countries</span><span>Platform live since <b>2021</b></span>"
-"<span>Trusted by <b>Puma · WHOOP · PwC · Kellogg's</b></span><span>Offices <b>Dublin &amp; Indianapolis</b></span>")
+TICKER_ITEMS = ("<span>HQ <b>Dublin, Ireland</b></span><span><b>12,000+</b> verified elite athletes</span>"
+"<span><b>280+</b> sports</span><span><b>120+</b> countries</span><span>Platform live since <b>2021</b></span>"
+"<span>Trusted by <b>Puma · WHOOP · PwC · Kellogg's</b></span><span>Offices <b>Dublin, Indianapolis &amp; Hilton (KZN)</b></span>")
 
 def ticker():
     return f'<div class="ticker" aria-hidden="false"><div class="track">{TICKER_ITEMS}{TICKER_ITEMS}</div></div>'
@@ -367,7 +411,7 @@ def page(slug, title, desc, body, jsonld=None, active=None, lang="en", prefix=""
     ld = "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (jsonld or []))
     head_html, foot_html = chrome if chrome else (header(active or slug), footer())
     out = f"""<!DOCTYPE html>
-<html lang="{lang}">
+<html lang="{EDITIONS[lang][1] if lang in EDITIONS else lang}"{f' data-region="{EDITIONS[lang][0]}" data-edition="{lang}"' if lang in EDITIONS else ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -382,7 +426,7 @@ def page(slug, title, desc, body, jsonld=None, active=None, lang="en", prefix=""
 <meta property="og:description" content="{html.escape(desc)}">
 <meta property="og:url" content="{canon(slug, lang)}">
 {f'<meta property="og:image" content="{html.escape(og_image)}"><meta name="twitter:image" content="{html.escape(og_image)}">' if og_image else ''}
-<meta property="og:locale" content="{ {'en':'en_IE','es':'es_ES','fr':'fr_FR','de':'de_DE','it':'it_IT','nl':'nl_NL'}[lang] }">
+<meta property="og:locale" content="{EDITIONS[lang][2] if lang in EDITIONS else {'en':'en_IE','es':'es_ES','fr':'fr_FR','de':'de_DE','it':'it_IT','nl':'nl_NL'}[lang] }">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{prefix}favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="{prefix}assets/favicon-32x32.png">
@@ -407,7 +451,7 @@ def page(slug, title, desc, body, jsonld=None, active=None, lang="en", prefix=""
     # index is served at "/" - a real trailing slash - so it needs no rewrite.
     if slug.endswith("/index.html"):
         base = "/" + slug[:-len("index.html")]   # blog/index.html -> /blog/
-    elif slug == "index.html" and lang != "en":
+    elif slug == "index.html" and lang != "en" and lang not in EDITIONS:
         base = f"/{lang}/"                       # de/index.html   -> /de/
     else:
         base = None
@@ -420,13 +464,13 @@ PAGES = {}
 # ============================================================ HOMEPAGE
 home_faq = [
  ("What is Sport Endorse?",
-  "Sport Endorse is an athlete marketing and sports sponsorship platform founded in Dublin. Brands use it to discover, evaluate, contact, and manage 12,000+ verified elite athletes across 280+ sports for campaigns, ambassadorships, speaking engagements, and content partnerships - on transparent market-based subscriptions with a 14–18% commission, rather than the high transaction cuts common elsewhere."),
+  "Sport Endorse is an athlete marketing and sports sponsorship platform founded in Dublin. Brands use it to discover, evaluate, contact, and manage 12,000+ verified elite athletes across 280+ sports for campaigns, ambassadorships, speaking engagements, and content partnerships - on transparent flat-rate subscriptions with a 14–18% commission, rather than the high transaction cuts common elsewhere."),
  ("How is Sport Endorse different from a sports marketing agency?",
-  "Agencies broker deals manually and add opaque fees and delays. Sport Endorse gives brands direct, in-platform access to verified athletes with transparent pricing, in-app messaging, secure payments, usage-rights management, and campaign reporting - reducing deal timelines from weeks to hours. Full-service campaign management is available when you want a hands-off option."),
+  "Agencies broker deals manually and add opaque fees and delays. Sport Endorse gives brands direct, in-platform access to verified athletes with transparent pricing, in-app messaging, secure payments, usage-rights management, and campaign reporting - so you close the deal in days, not weeks. Full-service campaign management is available when you want a hands-off option."),
  ("Which brands use Sport Endorse?",
   "Sport Endorse is trusted by global and regional brands including Puma, WHOOP, Kellogg's, PwC, Skechers, Optimum Nutrition, Specsavers, Red Bull, Active Iron, Uniphar (AYA), Grant Thornton, Glanbia, and Dalata Hotel Group, across healthcare, finance, retail, wellness, and corporate services."),
  ("How much does Sport Endorse cost?",
-  "Brand subscriptions are market-based, reflecting your home market and the athlete markets you access. See the pricing page for subscription plans. Platform deals carry a transparent 14–18% commission - not the 30% common elsewhere. Custom full-service packages are available, and athletes and creators join for free."),
+  "Brand subscriptions are a single flat rate in every market: €700 / £700 / USD 700 per quarter or €1,799 / £1,799 / USD 1,799 per year. See the pricing page for details. Platform deals carry a transparent 14–18% commission, deducted from the athlete's deal payment - not the 30% common elsewhere. Custom full-service packages are available, and athletes and creators join for free."),
 ]
 
 home_body = f"""
@@ -435,14 +479,14 @@ home_body = f"""
   <h1>Find the athlete who'll <span>actually move</span> your brand.</h1>
   <p class="lead" style="margin-top:14px">Picking the wrong ambassador is expensive. Chasing forty athletes over DM to find the right one is worse. Sport Endorse is where brands find verified talent that genuinely fits - and close the deal in days, not weeks.</p>
   <div class="answer"><p>{POSITIONING}</p></div>
-  <p style="margin-top:18px" class="lead muted" data-i18n="hero.note">12,000+ verified athletes and creators across 280+ sports in 85+ countries - transparent market-based pricing, no 30% marketplace cut, and founder-led support when it counts.</p>
+  <p style="margin-top:18px" class="lead muted" data-i18n="hero.note">12,000+ verified elite athletes across 280+ sports in 120+ countries - transparent flat-rate pricing, no 30% marketplace cut, and founder-led support when it counts.</p>
   <div style="margin-top:14px">
     <p class="region-note geo-on" data-geo="us">Now in Indianapolis. Verified pro and collegiate talent for the NIL era - without a 30% marketplace cut.</p>
-    <p class="region-note" data-geo="uk"><strong>UK:</strong> Trusted by Specsavers, Sports Direct and Sons. Premiership rugby, football, golf and athletics talent on one platform.</p>
+    <p class="region-note" data-geo="uk"><strong>UK:</strong> Trusted by Specsavers, Sports Direct and Sons UK. Premiership rugby, football, golf and athletics talent on one platform.</p>
     <p class="region-note" data-geo="ie">Built in Dublin. Verified GAA, Camogie, Rugby and Irish international athletes - trusted by Active Iron, AIB, Uniphar and Glanbia.</p>
     <p class="region-note" data-geo="eu it de nl"><strong>Europe:</strong> Verified elite athletes across Germany, Spain, France, Italy and the Netherlands - run campaigns in your market and language.</p>
     <p class="region-note" data-geo="za"><strong>South Africa:</strong> Platform partner of the Hollywoodbets Sharks - Springbok-level talent for South African brand campaigns.</p>
-    <p class="region-note" data-geo="row"><strong>Global:</strong> Campaigns delivered across 85+ countries, from single-athlete ambassadorships to multi-market activations.</p>
+    <p class="region-note" data-geo="row"><strong>Global:</strong> Athletes in 120+ countries, from single-athlete ambassadorships to multi-market activations.</p>
   </div>
   <div class="cta">
     <a class="btn gold" href="brands.html" data-i18n="cta.explore">Explore Athlete Partnerships</a>
@@ -459,7 +503,7 @@ home_body = f"""
 <section><div class="wrap">
   <div class="section-head"><p class="eyebrow">Where you fit</p><h2>Built for every side of athlete marketing</h2></div>
   <div class="audiences">
-    <div class="card"><span class="eyebrow">For Brands</span><h3>Find your next athlete ambassador in hours, not weeks</h3>
+    <div class="card"><span class="eyebrow">For Brands</span><h3>Find your next athlete ambassador in days, not weeks</h3>
       <p>Discover verified talent across every sport, post campaign briefs, vet applications, and manage usage rights and payments - all in one place.</p>
       <p style="margin-top:14px"><a class="btn gold sm" href="brands.html">For Brands</a></p></div>
     <div class="card"><span class="eyebrow">For Talent</span><h3>Collaborate with brands. Get paid.</h3>
@@ -482,7 +526,7 @@ home_body = f"""
     <div class="card"><h3>Discover</h3><p>Search 12,000+ verified athletes by sport, region, audience size and campaign fit - or post an opportunity and let the right talent apply to you.</p></div>
     <div class="card"><h3>Connect</h3><p>Message athletes and agents directly in-platform. No gatekeepers, no week-long email chains, no inflated agency mark-ups.</p></div>
     <div class="card"><h3>Manage</h3><p>Agree deliverables, usage rights and approvals with clear campaign terms - with secure, integrated payments protecting both sides.</p></div>
-    <div class="card"><h3>Measure</h3><p>Measure the results - reach, views and engagement - through our integrated measurement partner. <a href="campaign-measurement.html">See campaign measurement →</a></p></div>
+    <div class="card"><h3>Measure</h3><p>Measure the results - reach, views and engagement - reported by our customer success team. <a href="campaign-measurement.html">See campaign measurement →</a></p></div>
   </div>
 </div></section>
 <section><div class="wrap">
@@ -503,7 +547,7 @@ home_body = f"""
 """
 PAGES["index.html"] = dict(
   title="Sports Sponsorship Platform for Brands & Athletes | Sport Endorse",
-  desc="The athlete marketing and sports sponsorship platform connecting brands with 12,000+ verified elite athletes across 280+ sports in 85+ countries.",
+  desc="The athlete marketing and sports sponsorship platform connecting brands with 12,000+ verified elite athletes across 280+ sports in 120+ countries.",
   body=home_body,
   jsonld=[ORG_LD,
     {"@context":"https://schema.org","@type":"WebSite","@id":BASE+"/#website","url":BASE,"name":"Sport Endorse","publisher":{"@id":BASE+"/#organization"}},
@@ -512,7 +556,7 @@ PAGES["index.html"] = dict(
 # ============================================================ BRANDS
 brands_faq = [
  ("How do athlete marketing platforms simplify working with elite talent?",
-  "They centralise the work that agencies split across email, spreadsheets and phone calls: discovery, outreach, negotiation, contracts, usage rights, payments and reporting all happen in one platform. On Sport Endorse, brands post a brief or message verified athletes directly and typically move from brief to agreed deal in hours."),
+  "They centralise the work that agencies split across email, spreadsheets and phone calls: discovery, outreach, negotiation, contracts, usage rights, payments and reporting all happen in one platform. On Sport Endorse, brands post a brief or message verified athletes directly and typically close the deal in days, not weeks."),
  ("What is the best platform to manage multiple athlete endorsements?",
   "Sport Endorse is built for multi-athlete management: one dashboard holds every brief, application, conversation, contract, payment and content deliverable. Brands running multi-athlete seeding or ambassador programmes - such as WHOOP and Optimum Nutrition - manage entire rosters without adding headcount."),
  ("Can more than one person on our team use the platform?",
@@ -524,7 +568,7 @@ brands_body = f"""
 <section class="hero"><div class="wrap">
   <p class="eyebrow">For Brands</p>
   <h1>The athlete marketing platform for <span>serious brands</span></h1>
-  <div class="answer"><p>Sport Endorse helps brands discover, evaluate, contact and manage 12,000+ verified elite athletes for measurable campaigns, ambassadorships, speaking engagements and content partnerships - with transparent market-based subscriptions, direct in-platform communication, integrated payments and campaign reporting, instead of agency mark-ups and 30% marketplace cuts.</p></div>
+  <div class="answer"><p>Sport Endorse helps brands discover, evaluate, contact and manage 12,000+ verified elite athletes for measurable campaigns, ambassadorships, speaking engagements and content partnerships - with transparent flat-rate subscriptions, direct in-platform communication, integrated payments and campaign reporting, instead of agency mark-ups and 30% marketplace cuts.</p></div>
   <div style="margin-top:14px">
     <p class="region-note" data-geo="ie uk">The deepest verified roster in rugby, GAA, camogie, football, golf and athletics - plus athlete guest speakers for corporate events.</p>
     <p class="region-note" data-geo="eu it de nl"><strong>European brands:</strong> run multi-market campaigns with athletes across Germany, Spain, France, Italy and the Netherlands.</p>
@@ -542,7 +586,7 @@ brands_body = f"""
     <div class="card"><h3>Application vetting</h3><p>Compare applicants side by side on fit, reach and rate before you commit budget.</p></div>
     <div class="card"><h3>Usage rights &amp; approvals</h3><p>Agree content usage, exclusivity and approval workflows up front - critical for regulated industries.</p></div>
     <div class="card"><h3>Integrated payments</h3><p>Secure Stripe-powered payments with clear terms, protecting both brand and athlete.</p></div>
-    <div class="card"><h3>Campaign reporting</h3><p>Reach, views and engagement, measured through our integrated measurement partner. <a href="campaign-measurement.html">How measurement works →</a></p></div>
+    <div class="card"><h3>Campaign reporting</h3><p>Reach, views and engagement, reported by our customer success team. <a href="campaign-measurement.html">How measurement works →</a></p></div>
   </div>
 </div></section>
 <section><div class="wrap">
@@ -585,7 +629,7 @@ PAGES["brands.html"] = dict(
 # ============================================================ TALENT
 talent_faq = [
  ("How much does Sport Endorse cost for athletes?",
-  "Nothing. Athletes and creators join Sport Endorse for free, build a verified profile, and apply for paid brand deals. Payment terms are transparent with no hidden fees."),
+  "Joining is free. Athletes and creators build a verified profile and apply for paid brand deals at no cost. When you complete a paid deal, a transparent platform commission (14–18%, depending on deal size) is deducted from the deal payment before it is paid to you - and you see it before you accept. No other hidden fees."),
  ("How do athletes get paid on Sport Endorse?",
   "Payments run through the platform's secure, Stripe-powered system with terms agreed before work begins - so you are paid transparently and on time for every completed deal."),
  ("What kind of deals can athletes find on Sport Endorse?",
@@ -620,7 +664,7 @@ talent_body = f"""
 <section class="light"><div class="wrap">
   <div class="grid g2">
     <div><p class="eyebrow">Sport Endorse Academy</p><h2 style="margin-top:8px">Learn the business side of your sport</h2></div>
-    <div><p>The <strong>Sport Endorse Academy</strong> (coming soon) is our sister site for athlete education: a structured curriculum on personal brand, NIL and disclosure rules, contracts, pricing your work, taxes and working with brands professionally - so your first deal is done right, not just done.</p>
+    <div><p>The <a href="https://academy.sportendorse.com/"><strong>Sport Endorse Academy</strong></a> is our sister site for athlete education: a structured curriculum on personal brand, NIL and disclosure rules, contracts, pricing your work, taxes and working with brands professionally - so your first deal is done right, not just done.</p>
     <p style="margin-top:14px"><a class="btn ghost sm" href="academy.html">About the Academy</a></p></div>
   </div>
 </div></section>
@@ -687,6 +731,22 @@ DUTCH_ROSTER = (_ath.get("dutch") if _ath else None) or []
 # Ireland geo-targeted roster (Irish visitors only).
 IRELAND_ROSTER = (_ath.get("ireland") if _ath else None) or []
 
+def _en_roster(roster):
+    """English-page version of a regional roster: English bio/tags/location
+    (bio_en etc. in content/athletes.json) and no one already in the general
+    roster, so the same athlete isn't listed twice in the page markup."""
+    general = {a.get("name") for a in ATHLETES}
+    out = []
+    for a in roster:
+        if a.get("name") in general:
+            continue
+        b = dict(a)
+        for k in ("bio", "tags", "loc", "sport"):
+            if a.get(k + "_en"):
+                b[k] = a[k + "_en"]
+        out.append(b)
+    return out
+
 def _avatar(entity, prefix=""):
     name = entity.get("name", "")
     ini = entity.get("ini") or ("".join(w[0] for w in name.replace("[", " ").split()[:2]).upper() or "+")
@@ -716,7 +776,7 @@ GEO_DEFAULT = "ie"  # shown pre-JS / if scripting is off; JS corrects to detecte
 
 SINGLE_ROSTER = True   # TEMP: one placeholder roster for everyone while athlete opt-ins are gathered. Set False to restore geo rosters.
 
-def geo_profile_grids(render_card, labels=REGION_LABEL, custom=False):
+def geo_profile_grids(render_card, labels=REGION_LABEL, custom=False, lang="en"):
     if SINGLE_ROSTER:
         general = "".join(render_card(a) for a in ATHLETES)
         # General roster is the pre-JS default; IE / IT / DACH / NL visitors get their own roster.
@@ -726,13 +786,13 @@ def geo_profile_grids(render_card, labels=REGION_LABEL, custom=False):
             ie_cards = "".join(render_card(a) for a in IRELAND_ROSTER)
             out += f'<div class="georoster" data-geo="ie"><div class="grid g4 profiles">{ie_cards}</div></div>'
         if ITALY_ROSTER:
-            it_cards = "".join(render_card(a) for a in ITALY_ROSTER)
+            it_cards = "".join(render_card(a) for a in (ITALY_ROSTER if lang == "it" else _en_roster(ITALY_ROSTER)))
             out += f'<div class="georoster" data-geo="it"><div class="grid g5 profiles">{it_cards}</div></div>'
         if DACH_ROSTER:
-            de_cards = "".join(render_card(a) for a in DACH_ROSTER)
+            de_cards = "".join(render_card(a) for a in (DACH_ROSTER if lang == "de" else _en_roster(DACH_ROSTER)))
             out += f'<div class="georoster" data-geo="de"><div class="grid g3 profiles">{de_cards}</div></div>'
         if DUTCH_ROSTER:
-            nl_cards = "".join(render_card(a) for a in DUTCH_ROSTER)
+            nl_cards = "".join(render_card(a) for a in (DUTCH_ROSTER if lang == "nl" else _en_roster(DUTCH_ROSTER)))
             out += f'<div class="georoster" data-geo="nl"><div class="grid g4 profiles">{nl_cards}</div></div>'
         return out
     """Return six region-tagged roster grids; site.js reveals the matching one."""
@@ -763,17 +823,17 @@ def profile_card(a, badge="Verified athlete", prefix=""):
 
 athletes_faq = [
  ("Are these real athletes?",
-  "Yes - these are a selection of verified athletes on Sport Endorse. The full platform hosts 12,000+ individually verified athletes and creators across 280+ sports; brands browse the complete register after booking a demo or subscribing."),
+  "Yes - these are a selection of verified athletes on Sport Endorse. The full platform hosts 12,000+ individually verified elite athletes across 280+ sports; brands browse the complete register after booking a demo or subscribing."),
  ("How does Sport Endorse verify athletes?",
   "Every athlete is verified individually before appearing on the platform: identity, sporting level and connected social audiences are checked, so brands never negotiate with unverified DMs or inflated follower counts."),
  ("Can I search for athletes by sport, country or audience size?",
-  "Yes. Brands filter 12,000+ verified athletes by sport (280+ covered), location (85+ countries), audience size, engagement and campaign fit - or post a brief and let matching athletes apply directly."),
+  "Yes. Brands filter 12,000+ verified athletes by sport (280+ covered), location (120+ countries), audience size, engagement and campaign fit - or post a brief and let matching athletes apply directly."),
 ]
 athletes_body = f"""
 <section class="hero"><div class="wrap">
   <p class="eyebrow"><a href="brands.html" style="color:inherit">For Brands</a> &rsaquo; The Talent</p>
   <h1>The <span>verified athletes</span> you can reach</h1>
-  <div class="answer"><p>Sport Endorse hosts 12,000+ verified elite athletes and creators across 280+ sports in 85+ countries. Every profile is individually verified - identity, sporting level and audience - and shows the sport, location, reach, engagement and partnership focus brands need to shortlist with confidence. Below there is a selection of verified athletes, shown in the exact live-platform format.</p></div>
+  <div class="answer"><p>Sport Endorse hosts 12,000+ verified elite athletes across 280+ sports in 120+ countries. Every profile is individually verified - identity, sporting level and audience - and shows the sport, location, reach, engagement and partnership focus brands need to shortlist with confidence. Below there is a selection of verified athletes, shown in the exact live-platform format.</p></div>
   <div class="cta"><a class="btn gold" href="demo.html">Browse the full lineup - book a demo</a>
   <a class="btn ghost" href="subscription.html">See brand pricing</a></div>
 </div></section>
@@ -786,21 +846,21 @@ athletes_body = f"""
 <section><div class="wrap">
   <div class="section-head"><p class="eyebrow">Coverage</p><h2>From Olympians to rising collegiate stars</h2></div>
   <div class="grid g3">
-    <div class="card"><h3>280+ sports</h3><p><span data-geo="us" class="geo-on">Basketball, baseball, American football, athletics, golf, soccer, motorsport, esports</span><span data-geo="uk ie eu za row it de nl">Rugby, football, GAA, golf, athletics, cycling, winter sports, motorsport, esports</span> and 270 more - mainstream reach or niche authenticity.</p></div>
-    <div class="card"><h3>85+ countries</h3><p>Run a single-market campaign in Ireland or a multi-market activation across Europe, the US and South Africa from one dashboard.</p></div>
+    <div class="card"><h3>280+ sports</h3><p><span data-geo="us" class="geo-on">Basketball, baseball, American football, athletics, golf, soccer, motorsport, esports</span> <span data-geo="uk ie eu za row it de nl">Rugby, football, GAA, golf, athletics, cycling, winter sports, motorsport, esports</span> and 270 more - mainstream reach or niche authenticity.</p></div>
+    <div class="card"><h3>120+ countries</h3><p>Run a single-market campaign in Ireland or a multi-market activation across Europe, the US and South Africa from one dashboard.</p></div>
     <div class="card"><h3>Every partnership type</h3><p>Ambassadorships, social campaigns, product seeding, appearances, guest speaking and content partnerships - terms agreed in-platform.</p></div>
   </div>
 </div></section>
 {faq_section("Roster questions, answered", athletes_faq)}
 <section><div class="wrap" style="text-align:center">
   <h2>See the real lineup</h2>
-  <p class="lead muted" style="margin:12px auto 24px;max-width:620px">A 20-minute demo walks you through live search, briefs and reporting with athletes relevant to your brand.</p>
+  <p class="lead muted" style="margin:12px auto 24px;max-width:620px">A 15-minute demo walks you through live search, briefs and reporting with athletes relevant to your brand.</p>
   <a class="btn gold" href="demo.html">Book a Demo</a>
   <p class="muted" style="margin-top:14px;font-size:.85rem">Are you an athlete or creator? <a href="talent.html">Join free →</a></p>
 </div></section>
 """
 PAGES["athletes.html"] = dict(
-  title="Verified Athlete Profiles - Browse the Roster | Sport Endorse",
+  title="Verified Athlete Profiles - Featured Athletes | Sport Endorse",
   desc="See what a verified Sport Endorse athlete profile looks like: sport, location, audience and engagement. 12,000+ verified athletes across 280+ sports.",
   body=athletes_body, jsonld=[faq_ld(athletes_faq)])
 
@@ -816,7 +876,7 @@ brands_showcase_body = f"""
 {ticker()}
 <section class="light"><div class="wrap">
   <div class="section-head"><p class="eyebrow">Brands on Sport Endorse</p><h2>A sample of who's hiring</h2>
-  <p>Examples of high calibre brands active on the platform. Specific brand campaigns vary by sport, marketing and timing.</p></div>
+  <p>Brands that have run campaigns on Sport Endorse. Specific brand campaigns vary by sport, market and timing.</p></div>
   {brands_showcase_grid()}
 </div></section>
 <section><div class="wrap" style="text-align:center">
@@ -839,13 +899,13 @@ def _sample_athletes_section():
         ie_cards = "".join(profile_card(a) for a in IRELAND_ROSTER)
         grids += f'<div class="georoster" data-geo="ie"><div class="grid g4">{ie_cards}</div></div>'
     if ITALY_ROSTER:
-        it_cards = "".join(profile_card(a) for a in ITALY_ROSTER)
+        it_cards = "".join(profile_card(a) for a in _en_roster(ITALY_ROSTER))
         grids += f'<div class="georoster" data-geo="it"><div class="grid g5">{it_cards}</div></div>'
     if DACH_ROSTER:
-        de_cards = "".join(profile_card(a) for a in DACH_ROSTER)
+        de_cards = "".join(profile_card(a) for a in _en_roster(DACH_ROSTER))
         grids += f'<div class="georoster" data-geo="de"><div class="grid g3">{de_cards}</div></div>'
     if DUTCH_ROSTER:
-        nl_cards = "".join(profile_card(a) for a in DUTCH_ROSTER)
+        nl_cards = "".join(profile_card(a) for a in _en_roster(DUTCH_ROSTER))
         grids += f'<div class="georoster" data-geo="nl"><div class="grid g4">{nl_cards}</div></div>'
     return (f'<section><div class="wrap">'
             f'<div class="section-head"><p class="eyebrow">The talent</p><h2>The athletes you can reach</h2>'
@@ -926,7 +986,7 @@ def _strip_sepitch(html_body):
 # Agent Partner rate card (source: SportEndorse_SportsAgent_Pricing_Model.xlsx).
 AGENT_TIERS = [
  ("Tier 1 · Boutique", "0–50 athletes",   "£1,200", "€1,500", "$1,800", "$900",   "£441", "€551", "$662", "$331",   "20%"),
- ("Tier 2 · Established", "51–500 athletes", "£4,200", "€5,400", "$6,000", "$3,600", "£1,544", "€1,985", "$2,205", "$1,323", "30%"),
+ ("Tier 2 · Established", "51–499 athletes", "£4,200", "€5,400", "$6,000", "$3,600", "£1,544", "€1,985", "$2,205", "$1,323", "30%"),
  ("Tier 3 · Enterprise", "500+ athletes",  "£10,800", "€13,500", "$15,000", "$9,000", "£3,969", "€4,961", "$5,513", "$3,308", "40%"),
 ]
 def agent_table(annual=True):
@@ -946,7 +1006,7 @@ AGENT_NUM = [
   ("$", "za row", "International agencies - billed in USD",   [900, 3600, 9000],   [331, 1323, 3308]),
 ]
 TIER_META = [("Tier 1 · Boutique", "0–50 athletes", "20%"),
-             ("Tier 2 · Established", "51–500 athletes", "30%"),
+             ("Tier 2 · Established", "51–499 athletes", "30%"),
              ("Tier 3 · Enterprise", "500+ athletes", "40%")]
 
 def agent_geo_block(idx, default=False):
@@ -963,7 +1023,7 @@ def agent_geo_block(idx, default=False):
                   f'href="demo-agency.html">Book an Agency Demo</a></div>')
     return f"""<div data-geo="{geo}"{' class="geo-on"' if default else ''} data-planbuilder data-t-add="" data-t-added="" data-t-or="or" data-t-yr=" / year" data-t-qtr=" / quarter">
     <div class="frow" style="justify-content:space-between;margin-bottom:12px"><h3>{heading}</h3>
-      <div class="fgroup" role="group"><button class="fpill on" data-bill="annual" type="button">Annual - save ~1/3</button><button class="fpill" data-bill="quarterly" type="button">Quarterly</button></div></div>
+      <div class="fgroup" role="group" aria-label="Billing period"><button class="fpill on" data-bill="annual" type="button">Annual (save ~32%)</button> <button class="fpill" data-bill="quarterly" type="button">Quarterly</button></div></div>
     <div class="grid g3 mgrid">{cards}</div>
   </div>"""
 
@@ -971,7 +1031,7 @@ agency_faq = [
  ("Is Sport Endorse a competitor to sports agencies?",
   "No - Sport Endorse is a dedicated partner. Agencies and agents use the platform to find commercial deals for their athletes, manage their entire network from one secure hub, and earn a share of the platform's own commission on every deal their athletes complete."),
  ("How much does the Agent Partner subscription cost?",
-  "Three network-based tiers, billed annually or quarterly: Boutique (0–50 athletes) from £1,200/€1,500/$1,800 per year; Established (51–500) from £4,200/€5,400/$6,000; Enterprise (500+) from £10,800/€13,500/$15,000. Per-athlete cost falls as the network grows, and the commission share-back rises from 20% to 40% in parallel - the fee rewards bringing scale."),
+  "Three network-based tiers, billed annually or quarterly: Boutique (0–50 athletes) from £1,200/€1,500/$1,800 per year; Established (51–499) from £4,200/€5,400/$6,000; Enterprise (500+) from £10,800/€13,500/$15,000. Per-athlete cost falls as the network grows, and the commission share-back rises from 20% to 40% in parallel - the fee rewards bringing scale."),
  ("How does the commission share-back work?",
   "On each deal, Sport Endorse earns its transparent platform commission (14–18% on platform deals depending on deal value, 20% on off-platform introductions). Your tier's share-back - 20%, 30% or 40% of that commission - is returned to your agency. Example: on a $1,500 deal, the platform commission is $240; an Established-tier agency receives $72 of it back. That sits on top of your own athlete commissions, which remain entirely yours."),
  ("How do agencies manage a network on Sport Endorse?",
@@ -999,11 +1059,11 @@ agency_body = f"""
   {agent_geo_block(1)}
   {agent_geo_block(2)}
   {agent_geo_block(3)}
-  <p class="muted" style="margin-top:14px;font-size:.85rem">Annual billing saves roughly a third versus four quarters. Indicative per-athlete cost: from ~$36/athlete at Boutique scale down to ~$12–15/athlete at Established and Enterprise scale.</p>
+  <p class="muted" style="margin-top:14px;font-size:.85rem">Annual billing saves about 32% versus four quarters. Indicative per-athlete cost: from ~$36/athlete at Boutique scale down to ~$12–15/athlete at Established and Enterprise scale.</p>
 </div></section>
 <section class="light"><div class="wrap">
   <div class="section-head"><p class="eyebrow">Share-back</p><h2>You earn on every deal - from our side of the table</h2>
-  <p>Sport Endorse charges brands a transparent platform commission of 14–18% on platform deals, depending on deal value, and 20% where we introduce off-platform opportunities. Your tier's share-back returns 20–40% of that commission to your agency.</p></div>
+  <p>Sport Endorse takes a transparent platform commission of 14–18% on platform deals, depending on deal value, and 20% where we introduce off-platform opportunities - deducted from the athlete's deal payment. Your tier's share-back returns 20–40% of that commission to your agency.</p></div>
   <div class="grid g3">
     <div class="card"><h3>Worked example</h3><p>$1,500 on-platform deal at a 16% commission rate → platform commission $240. Boutique agency receives <b>$48</b> back; Established <b>$72</b>; Enterprise <b>$96</b>.</p></div>
     <div class="card"><h3>Bigger deals, bigger share</h3><p>$5,000 deal we introduced off-platform → commission $1,000. Enterprise share-back: <b>$400</b> to your agency on a single deal.</p></div>
@@ -1021,7 +1081,7 @@ agency_body = f"""
 </div></section>
 <section class="light"><div class="wrap" style="text-align:center">
   <h2>Join the Agent Partner Programme</h2>
-  <p class="lead" style="margin:12px auto 24px;max-width:620px">Book an agency demo to see the network dashboard, lock in launch pricing and start earning share-back from day one.</p>
+  <p class="lead" style="margin:12px auto 24px;max-width:620px">Book an agency demo to see the network dashboard and register your interest in the Agent Partner Programme.</p>
   <a class="btn gold" href="demo-agency.html">Book an Agency Demo</a>
 </div></section>
 """
@@ -1035,9 +1095,9 @@ mktg_faq = [
  ("Does Sport Endorse work with marketing agencies, or only directly with brands?",
   "Both. Marketing, creative, media and PR agencies use Sport Endorse to source, contract and manage verified athletes for their clients' campaigns - the agency runs the platform, the client gets the campaign. The client relationship stays entirely yours: Sport Endorse never approaches your clients directly."),
  ("Can we run campaigns for multiple clients from one account?",
-  "Yes. Each campaign brief is self-contained - its own shortlist, terms, usage rights, approvals and reporting - so one agency team can run athlete campaigns across several client accounts in parallel and export results per client."),
+  "Yes. Each campaign brief is self-contained - its own shortlist, terms, usage rights, approvals and reporting - so one agency team can run athlete campaigns across several client accounts in parallel, with results reported per client."),
  ("How does pricing work when an agency runs campaigns for its clients?",
-  "The same market-based subscriptions brands pay apply - annual plans from €999/£999/$3,000 per athlete market, with a transparent 14–18% commission on deals - so costs are predictable enough to scope into a client budget or retainer. Agencies running athlete work across several clients or markets should talk to us about a custom arrangement."),
+  "The same flat-rate subscription brands pay applies - €700 / £700 / USD 700 per quarter or €1,799 / £1,799 / USD 1,799 per year. The 14–18% deal commission is deducted from the athlete's fee rather than added to your client's costs - so costs are predictable enough to scope into a client budget or retainer. Agencies running athlete work across several clients or markets should talk to us about a custom arrangement."),
  ("Why not just contact athletes' agents directly for our client campaigns?",
   "You can - with dozens of separate negotiations, no verified audience data, inconsistent contracts and nothing to show the client mid-campaign. On Sport Endorse the shortlist is verified, terms and usage rights are standardised in-platform, and you get consolidated per-campaign reporting your client team can see."),
 ]
@@ -1045,7 +1105,7 @@ mktg_body = f"""
 <section class="hero"><div class="wrap">
   <p class="eyebrow">For Marketing &amp; Creative Agencies</p>
   <h1>The athlete layer for <span>client campaigns</span></h1>
-  <div class="answer"><p>Sport Endorse gives marketing, creative, media and PR agencies direct access to 12,000+ verified elite athletes across 280+ sports for client campaigns - discover and shortlist talent, agree terms and usage rights, manage approvals and report results from one dashboard, with transparent market-based pricing you can scope straight into a client budget. Your client relationships stay yours.</p></div>
+  <div class="answer"><p>Sport Endorse gives marketing, creative, media and PR agencies direct access to 12,000+ verified elite athletes across 280+ sports for client campaigns - discover and shortlist talent, agree terms and usage rights, manage approvals and report results from one place, with transparent flat-rate pricing you can scope straight into a client budget. Your client relationships stay yours.</p></div>
   <div class="cta"><a class="btn gold" href="demo.html">Book a Demo</a>
   <a class="btn ghost" href="subscription.html">See pricing</a></div>
 </div></section>
@@ -1055,7 +1115,7 @@ mktg_body = f"""
   <div class="grid g3">
     <div class="card"><h3>Pitch with real feasibility</h3><p>Scope athlete-led ideas before you present them: real verified talent, realistic fees and availability by market - so the concept you sell is one you can actually deliver.</p></div>
     <div class="card"><h3>One platform, every client</h3><p>Run parallel athlete campaigns across client accounts, each with its own brief, shortlist, contracts, usage rights and approvals - nothing tangled, everything auditable.</p></div>
-    <div class="card"><h3>Costs your clients can sign off</h3><p>Market-based subscriptions and a transparent 14–18% deal commission - predictable numbers to build into budgets and retainers, with no hidden mark-ups surfacing later.</p></div>
+    <div class="card"><h3>Costs your clients can sign off</h3><p>A flat-rate subscription, with the 14–18% deal commission deducted from the athlete's fee rather than added on top - predictable numbers to build into budgets and retainers, with no hidden mark-ups surfacing later.</p></div>
   </div>
 </div></section>
 <section><div class="wrap">
@@ -1064,7 +1124,7 @@ mktg_body = f"""
     <div class="card"><h3>Translate the brief</h3><p>Turn the client brief into a platform campaign: sport, market, audience profile and deliverables - posted to all relevant verified athletes or a hand-picked segment.</p></div>
     <div class="card"><h3>Shortlist with evidence</h3><p>Compare applicants on verified audience data, engagement and fee - and take a defensible shortlist back to your client instead of a hunch.</p></div>
     <div class="card"><h3>Contract &amp; approve in-platform</h3><p>Terms, usage rights (including your client's reuse of content) and approval workflows agreed before anything goes live - critical for regulated client categories.</p></div>
-    <div class="card"><h3>Report like it's yours</h3><p>Reach, views and engagement per athlete and per campaign through our integrated measurement partner, exportable for client reporting.</p></div>
+    <div class="card"><h3>Report like it's yours</h3><p>Reach, views and engagement per athlete and per campaign, reported by our customer success team for your client reporting.</p></div>
   </div>
 </div></section>
 {faq_section("Marketing agency questions, answered", mktg_faq)}
@@ -1078,7 +1138,7 @@ mktg_body = f"""
 </div></section>
 <section><div class="wrap" style="text-align:center">
   <h2>Bring athletes into your next client pitch</h2>
-  <p class="lead muted" style="margin:12px auto 24px;max-width:620px">A 20-minute demo shows you live talent search, realistic fee ranges and the reporting your clients will see.</p>
+  <p class="lead muted" style="margin:12px auto 24px;max-width:620px">A 15-minute demo shows you live talent search, realistic fee ranges and the reporting your clients will see.</p>
   <a class="btn gold" href="demo.html">Book a Demo</a>
 </div></section>
 """
@@ -1098,7 +1158,7 @@ hub_body = f"""
 <section class="hero"><div class="wrap">
   <p class="eyebrow">For Agencies</p>
   <h1>Two kinds of agency. <span>One platform.</span></h1>
-  <div class="answer"><p>Sport Endorse partners with both sides of the agency world. Sports agencies and agents use the platform to find commercial deals for the athletes they represent - with 20–40% commission share-back through the Agent Partner Programme. Marketing, creative, media and PR agencies use it to source, contract and manage verified athletes for their clients' campaigns. Pick your side below.</p></div>
+  <div class="answer"><p>Sport Endorse partners with both sides of the agency world. Sports agencies and agents use the platform to find commercial deals for the athletes they represent - with 20–40% commission share-back through the Agent Partner Programme. Marketing, creative, media and PR agencies use it to source, contract and manage verified athletes for their clients' campaigns. Choose the path that fits you (or both).</p></div>
 </div></section>
 {ticker()}
 <section class="light"><div class="wrap">
@@ -1122,7 +1182,7 @@ hub_body = f"""
 """
 PAGES["agencies.html"] = dict(
   title="Athlete Platform for Sports & Marketing Agencies | Sport Endorse",
-  desc="Sports agencies find commercial deals for their network with 20–40% share-back; marketing agencies run verified athlete campaigns for clients. Pick your side.",
+  desc="Sports agencies find commercial deals for their network with 20–40% share-back; marketing agencies run verified athlete campaigns for clients. Choose your path.",
   body=hub_body, jsonld=[faq_ld(hub_faq)])
 
 # ============================================================ CAREERS
@@ -1153,15 +1213,15 @@ careers_body = f"""
 <section class="hero"><div class="wrap">
   <p class="eyebrow">Careers</p>
   <h1>Build the future of <span>athlete marketing</span></h1>
-  <div class="answer"><p>Sport Endorse is the athlete marketing platform founded in Dublin - a founder-led team of ~14 across Ireland, the UK, the USA, the UAE, Spain, France and South Africa, connecting brands with 12,000+ verified athletes across 280+ sports in 85+ countries. We're scaling through the US NIL era and hire globally for talent, not postcodes.</p></div>
-  <div class="cta"><a class="btn gold" href="#roles">See open roles</a>
+  <div class="answer"><p>Sport Endorse is the athlete marketing platform founded in Dublin - a founder-led team of ~14 across Ireland, the UK, the USA, the UAE, Spain, France and South Africa, connecting brands with 12,000+ verified athletes across 280+ sports in 120+ countries. We're scaling through the US NIL era and hire globally for talent, not postcodes.</p></div>
+  <div class="cta">{'<a class="btn gold" href="#roles">See open roles</a>' if OPEN_ROLES else f'<a class="btn gold" href="mailto:{CAREERS_EMAIL}?subject=Speculative%20application">Send a speculative application</a>'}
   <a class="btn ghost" href="mailto:{CAREERS_EMAIL}">Introduce yourself</a></div>
 </div></section>
 {ticker()}
 <section class="light"><div class="wrap">
   <div class="section-head"><p class="eyebrow">Why here</p><h2>Small team, global field of play</h2></div>
   <div class="steps grid">
-    <div class="card"><h3>Work that ships</h3><p>Everything you build or close is live in front of brands and athletes in 85+ countries within days - no layers between your work and the market.</p></div>
+    <div class="card"><h3>Work that ships</h3><p>Everything you build or close is live in front of brands and athletes in 120+ countries within days - no layers between your work and the market.</p></div>
     <div class="card"><h3>Founder-led, ego-light</h3><p>Trevor and Declan still run demos and take escalations. Decisions happen in conversations, not committees - and good ideas win regardless of title.</p></div>
     <div class="card"><h3>Remote across seven countries</h3><p>Dublin HQ and an Indianapolis office anchor a team working from seven countries. We hire for the person, then figure out the geography.</p></div>
     <div class="card"><h3>A market that's exploding</h3><p>Athlete marketing is being rebuilt by NIL, creator economics and regulation. You'll work at the centre of it, not on the sidelines.</p></div>
@@ -1186,7 +1246,7 @@ PAGES["careers.html"] = dict(
 # ============================================================ STRATEGIC PARTNERS
 partners_faq = [
  ("What kinds of partners does Sport Endorse work with?",
-  "Service providers that athlete campaigns depend on: videography and photography, PR and communications, creative and design studios, content editing, event production, and specialist advisers (legal, tax, financial) for athletes and brands. If campaigns in your market need what you do, you're relevant."),
+  "Service providers that athlete campaigns depend on: videography and photography, PR and communications, creative and design studios, event production, and specialist advisers (legal, tax, financial) for athletes and brands. If campaigns in your market need what you do, you're relevant."),
  ("What does a strategic partner actually get?",
   "Qualified referrals from live campaigns. When a brand or athlete on the platform needs production, PR or advisory support in your market, approved partners are who we point to - warm introductions from real budgets, not a logo swap."),
  ("How are partners selected?",
@@ -1196,7 +1256,7 @@ partners_body = f"""
 <section class="hero"><div class="wrap">
   <p class="eyebrow">Strategic Partners</p>
   <h1>The service bench behind <span>great campaigns</span></h1>
-  <div class="answer"><p>Sport Endorse partners with best-in-class service providers - videographers, photographers, PR and communications agencies, creative studios and specialist advisers - to support athlete campaigns across 85+ countries. Approved partners receive qualified referrals from live brand campaigns; brands and athletes get a vetted bench of professionals who understand athlete marketing.</p></div>
+  <div class="answer"><p>Sport Endorse partners with best-in-class service providers - videographers, photographers, PR and communications agencies, creative studios and specialist advisers - to support athlete campaigns with athletes in 120+ countries. Approved partners receive qualified referrals from live brand campaigns; brands and athletes get a vetted bench of professionals who understand athlete marketing.</p></div>
   <div class="cta"><a class="btn gold" href="demo.html">Apply to partner with us</a></div>
 </div></section>
 {ticker()}
@@ -1228,7 +1288,7 @@ partners_body = f"""
 """
 PAGES["strategic-partners.html"] = dict(
   title="Strategic Partners - Videography, PR & Campaign Services | Sport Endorse",
-  desc="Join Sport Endorse's vetted partner bench: videography, photography, PR, creative and athlete advisory. Qualified referrals from campaigns in 85+ countries.",
+  desc="Join Sport Endorse's vetted partner bench: videography, photography, PR, creative and athlete advisory. Qualified referrals from campaigns with athletes in 120+ countries.",
   body=partners_body, jsonld=[faq_ld(partners_faq)])
 
 # ============================================================ AFFILIATES
@@ -1251,7 +1311,7 @@ affiliates_body = f"""
 <section class="light"><div class="wrap">
   <div class="section-head"><p class="eyebrow">Why it converts</p><h2>An easy product to recommend honestly</h2></div>
   <div class="grid g3">
-    <div class="card"><h3>Transparent pricing</h3><p>Market-based subscriptions published openly on the site - your audience can see exactly what they'd pay before they ever talk to sales.</p></div>
+    <div class="card"><h3>Transparent pricing</h3><p>Flat-rate subscriptions published openly on the <a href="subscription.html">pricing page</a> - your audience can see exactly what they'd pay before they ever talk to sales.</p></div>
     <div class="card"><h3>A real problem, solved</h3><p>Every brand you know struggles to find and contract athletes. 12,000+ verified profiles and in-platform deals is a genuinely useful answer.</p></div>
     <div class="card"><h3>Recurring, not one-off</h3><p>Subscriptions renew - so a strong referral keeps paying you, not just the month you made it.</p></div>
   </div>
@@ -1433,7 +1493,7 @@ def post_body(p, all_posts):
 {more}
 <section class="light"><div class="wrap" style="text-align:center">
   <h2>See the platform behind the insights</h2>
-  <p class="lead muted" style="margin:12px auto 24px;max-width:600px">12,000+ verified athletes, transparent pricing and in-platform deals - a 20-minute demo shows how it works for your brand.</p>
+  <p class="lead muted" style="margin:12px auto 24px;max-width:600px">12,000+ verified athletes, transparent pricing and in-platform deals - a 15-minute demo shows how it works for your brand.</p>
   <a class="btn gold" href="../demo.html">Book a Demo</a>
 </div></section>
 """
@@ -1450,7 +1510,7 @@ def blog_index_body(posts):
 <section class="hero"><div class="wrap">
   <p class="eyebrow">Blog</p>
   <h1>Sports marketing insights, <span>from inside the market</span></h1>
-  <div class="answer"><p>Analysis and practical guidance on athlete marketing, sponsorship pricing, NIL and the business of sport - written by the Sport Endorse team, grounded in what actually happens across 12,000+ verified athletes and campaigns in 85+ countries. Every post is published in full: no gating, no fluff.</p></div>
+  <div class="answer"><p>Analysis and practical guidance on athlete marketing, sponsorship pricing, NIL and the business of sport - written by the Sport Endorse team, grounded in what actually happens across 12,000+ verified athletes and campaigns in 120+ countries. Every post is published in full: no gating, no fluff.</p></div>
   <p class="muted" style="margin-top:12px"><a href="rss.xml">Subscribe via RSS</a></p>
 </div></section>
 <section class="light"><div class="wrap">
@@ -1542,24 +1602,24 @@ PAGES["academy.html"] = dict(
 # ============================================================ UNIVERSITIES
 uni_faq = [
  ("What does Sport Endorse offer universities and athletic departments?",
-  "Three engagement lines: access to verified international student-athletes for your programmes; Sport Endorse Academy, a structured NIL and personal-brand education curriculum for your student-athletes; and dedicated student-athlete customer success - hands-on support helping your athletes build compliant commercial profiles and complete deals properly."),
+  "Three engagement lines: access to verified international student-athletes for your programs; Sport Endorse Academy, a structured NIL and personal-brand education curriculum for your student-athletes; and dedicated student-athlete customer success - hands-on support helping your athletes build compliant commercial profiles and complete deals properly."),
  ("What is Sport Endorse Academy?",
-  "A structured education programme teaching student-athletes how the commercial side of sport actually works: personal brand, NIL rules and disclosure, contracts, pricing, taxes and working with brands professionally - delivered as a curriculum your athletic department can run across squads."),
+  "A structured education program teaching student-athletes how the commercial side of sport actually works: personal brand, NIL rules and disclosure, contracts, pricing, taxes and working with brands professionally - delivered as a curriculum your athletic department can run across squads."),
  ("Does this create NIL compliance risk for our department?",
-  "It reduces it. Every athlete profile is verified, deal terms, usage rights and disclosures are agreed and documented in-platform before payment, and the Academy curriculum teaches athletes the disclosure and eligibility rules before they sign anything - giving compliance teams a documented trail instead of untracked side deals."),
+  "It reduces it. Every athlete profile is verified, including a Stripe ID check, deal terms, usage rights and disclosures are agreed and documented in-platform before payment, and the Academy curriculum teaches athletes the disclosure and eligibility rules before they sign anything - giving compliance teams a documented trail instead of untracked side deals."),
 ]
 uni_body = f"""
 <section class="hero"><div class="wrap">
   <p class="eyebrow">For Universities &amp; Athletic Departments</p>
   <h1>The NIL era, handled <span>properly</span></h1>
-  <div class="answer"><p>Sport Endorse works with universities and athletic departments on three fronts: connecting programmes with verified international student-athletes, educating student-athletes through the Sport Endorse Academy curriculum, and providing dedicated customer success so your athletes build compliant commercial profiles and complete brand deals with documented terms, disclosures and payments.</p></div>
-  <div class="cta"><a class="btn gold" href="demo.html">Talk to us about your programme</a></div>
+  <div class="answer"><p>Sport Endorse works with universities and athletic departments on three fronts: connecting programs with verified international student-athletes, educating student-athletes through the Sport Endorse Academy curriculum, and providing dedicated customer success so your athletes build compliant commercial profiles and complete brand deals with documented terms, disclosures and payments.</p></div>
+  <div class="cta"><a class="btn gold" href="demo.html">Talk to us about your program</a></div>
 </div></section>
 {ticker()}
 <section class="light"><div class="wrap">
   <div class="section-head"><p class="eyebrow">Three engagement lines</p><h2>Built for athletic departments</h2></div>
   <div class="grid g3">
-    <div class="card"><span class="eyebrow">Recruit</span><h3>Win the recruits you want</h3><p>Top student-athletes want to know they can earn - compliantly. Partnering with Sport Endorse lets your programme offer recruits a fully managed route to brand deals across 280+ sports and 85+ countries, with identity, contracts, disclosures and payments all handled. It's a real edge in winning talent - and it matters most for the student-athletes for whom NIL is hardest to navigate.</p></div>
+    <div class="card"><span class="eyebrow">Recruit</span><h3>Win the recruits you want</h3><p>Top student-athletes want to know they can earn - compliantly. Partnering with Sport Endorse lets your program offer recruits a fully managed route to brand deals across 280+ sports and 120+ countries, with identity, contracts, disclosures and payments all handled. It's a real edge in winning talent - and it matters most for the student-athletes for whom NIL is hardest to navigate.</p></div>
     <div class="card"><span class="eyebrow">Educate</span><h3>Sport Endorse Academy</h3><p>A structured NIL and personal-brand curriculum for your student-athletes: disclosure rules, contracts, pricing, taxes and working with brands professionally - before the first deal, not after the first mistake.</p><p style="margin-top:12px"><a href="academy.html">About the Academy →</a></p></div>
     <div class="card"><span class="eyebrow">Support</span><h3>Student-athlete customer success</h3><p>Dedicated, hands-on support helping your athletes build compliant profiles, evaluate opportunities and complete deals with documented terms, usage rights and payments.</p></div>
   </div>
@@ -1570,8 +1630,8 @@ uni_body = f"""
 </div></section>
 {faq_section("University questions, answered", uni_faq)}
 <section><div class="wrap" style="text-align:center">
-  <h2>Bring structure to your NIL programme</h2>
-  <p class="lead muted" style="margin:12px auto 24px;max-width:620px">A short call with our US team covers your roster, your compliance requirements and which engagement lines fit - pricing is scoped to programme size.</p>
+  <h2>Bring structure to your NIL program</h2>
+  <p class="lead muted" style="margin:12px auto 24px;max-width:620px">A short call with our US team covers your roster, your compliance requirements and which engagement lines fit - pricing is scoped to program size.</p>
   <a class="btn gold" href="demo.html">Book a call</a>
 </div></section>
 """
@@ -1719,7 +1779,7 @@ def _flat_price_card(cur, geo, default, s):
     yr = g("yr", " / year"); qtr = g("qtr", " / quarter")
     start = g("start", "Start subscription"); demo = g("demo", "Book a Demo")
     cal = g("cal", "demo.html"); bill_q = g("bill_q", "Quarterly"); bill_a = g("bill_a", "Annual")
-    save = g("flat_save", "save ~1/3")
+    save = g("flat_save", "save 36%")
     on = " geo-on" if default else ""
     return (f'<div data-geo="{geo}" class="flatplan{on}"><div class="grid g2">'
             f'<div class="card plan"><span class="eyebrow">{bill_q}</span>'
@@ -1737,7 +1797,7 @@ def plan_builder_block(idx, default=False, t=None):
     cards, and a live selection summary. Fully server-rendered; JS only
     toggles selection and recalculates the total."""
     s = t or dict(add="Add market", added="Added ✓", orx="or", yr=" / year", qtr=" / quarter",
-                  sel="Your selection", start="Start subscription", bill_a="Annual - save ~1/3",
+                  sel="Your selection", start="Start subscription", bill_a="Annual - save 36%",
                   bill_q="Quarterly", eye="Athlete market", demo="Book a Demo",
                   markets=ATHLETE_MARKETS, heads=None, cal="demo.html")
     cur, ann, qtr, geo, label = ORIGIN_NUM[idx]
@@ -1785,7 +1845,7 @@ def sa_plan_block(default=False, t=None):
                   f'<button class="btn ghost sm maddon" data-madd type="button">{add}</button></div>')
     return f"""<div data-geo="za"{' class="geo-on"' if default else ''} data-planbuilder data-t-add="{add}" data-t-added="{added}" data-t-or="{orx}" data-t-yr="{yr}" data-t-qtr="{qtr}">
     <div class="frow" style="justify-content:space-between;margin-bottom:6px"><h3>{g('sa_head','South African brands - billed in ZAR')}</h3>
-      <div class="fgroup" role="group"><button class="fpill on" data-bill="annual" type="button">{g('bill_a','Annual - save ~1/3')}</button><button class="fpill" data-bill="quarterly" type="button">{g('bill_q','Quarterly')}</button></div></div>
+      <div class="fgroup" role="group"><button class="fpill on" data-bill="annual" type="button">{g('bill_a','Annual - save 36%')}</button><button class="fpill" data-bill="quarterly" type="button">{g('bill_q','Quarterly')}</button></div></div>
     <p class="muted" style="margin:0 0 14px;max-width:64ch">{g('sa_intro','Local pricing for South African brands, in rand. Subscribe to South African athletes at a local rate, or reach the USA, UK, Europe and the rest of the world - each market added separately.')}</p>
     <div class="grid g5 mgrid">{cards}</div>
     <div class="msummary" data-msummary hidden>
@@ -1799,13 +1859,13 @@ def sa_plan_block(default=False, t=None):
 
 pricing_faq = [
  ("How is the subscription price set?",
-  "Pricing is market-based: the rate reflects your brand's home market and the athlete market you want to access. Each athlete market is subscribed separately, so you only pay for the markets you actually campaign in. Custom full-service packages are available, and athletes and creators join for free."),
+  "Pricing is flat: €700 / £700 / USD 700 per quarter or €1,799 / £1,799 / USD 1,799 per year - the same number in every currency and every market. Custom full-service packages are available, and athletes and creators join for free."),
  ("Can we pay quarterly instead of annually?",
-  "Yes, every market has a quarterly option. Annual billing saves roughly a third versus four quarters, so it's the better value for always-on programmes. If budget cycles are a blocker, talk to us: custom packages can be structured around your procurement process."),
+  "Yes, every plan has a quarterly option. Annual billing saves 36% versus four quarters, so it's the better value for always-on programmes. If budget cycles are a blocker, talk to us: custom packages can be structured around your procurement process."),
  ("Is there a commission on deals?",
-  "Yes, a transparent platform commission of 14–18% on deal value, depending on deal size (20% on deals we introduce that are completed off-platform; gift-in-kind carries no commission). That's well below the 30% take-rates common on US marketplaces, and there are no hidden agency mark-ups on athlete fees."),
- ("Is VAT/ Sales Tax included in the price?",
-  "Prices are shown excluding VAT/ Sales Tax, which is added at the applicable local rate at checkout. Your invoice itemises VAT/ Sales Tax clearly for reclaim where eligible."),
+  "Yes, a transparent platform commission of 14–18% on deal value, depending on deal size (20% on deals we introduce that are completed off-platform; gift-in-kind carries no commission). It is deducted from the athlete's deal payment before they are paid, so brands pay the agreed fee plus payment processing - the commission is not added on top. That's well below the 30% take-rates common on US marketplaces, and there are no hidden agency mark-ups on athlete fees."),
+ ("Is VAT / sales tax included in the price?",
+  "Prices are shown excluding VAT / sales tax, which is added at the applicable local rate at checkout. Your invoice itemises VAT / sales tax clearly for reclaim where eligible."),
  ("What support do we get once we have paid?",
   "Every brand gets dedicated onboarding. Annual subscribers also get a named customer success manager, and every annual client has direct access to founder support. Questions go to people who can get things done, not a ticket queue."),
  ("What's included in the custom full-service package?",
@@ -1865,23 +1925,23 @@ sub_body = f"""
 <section class="hero"><div class="wrap">
   <p class="eyebrow">Pricing</p>
   <h1>Transparent pricing. <span>No surprises.</span></h1>
-  <div class="answer"><p>Brand subscriptions are a single flat rate - the same price in every market - while we finalise our new regional plans. Platform deals carry a transparent 14–18% commission - not the 30% common elsewhere. Custom full-service packages are available, and athletes and creators join for free.</p></div>
+  <div class="answer"><p>Brand subscriptions are a single flat rate - the same price in every market. Platform deals carry a transparent 14–18% commission (20% on deals we introduce that are completed off-platform), deducted from the athlete's deal payment - not the 30% common elsewhere. Custom full-service packages are available, and athletes and creators join for free.</p></div>
 </div></section>
 <section class="light"><div class="wrap">
   <div class="section-head"><p class="eyebrow">Rate card</p><h2>Simple, flat pricing</h2>
-  <p>One price for every market, in your local currency - shown for your region. Choose quarterly or annual billing; annual saves you about a third.</p></div>
+  <p>One price for every market, in EUR, GBP or USD. Choose quarterly or annual billing; annual billing saves 36%.</p></div>
   {plan_builder_block(0, default=True)}
   <p class="muted geo-on" data-geo="us" style="margin-top:10px;font-size:.9rem">Compare: leading US marketplaces charge up to a 30% transaction fee on every deal.</p>
   {plan_builder_block(1)}
   {plan_builder_block(2)}
   {plan_builder_block(3)}
   {sa_plan_block()}
-  <p class="muted" style="margin-top:14px;font-size:.85rem">Prices exclude VAT and are the same across all markets while our new regional pricing is finalised. Every plan includes unlimited verified athlete profiles, advanced search, direct messaging, campaign briefs and reporting, plus dedicated onboarding; annual plans add a named customer success manager and priority support.</p>
+  <p class="muted" style="margin-top:14px;font-size:.85rem">Prices exclude VAT / sales tax and are the same in every market. Every plan includes unlimited verified athlete profiles, advanced search, direct messaging, campaign briefs and reporting, plus dedicated onboarding; annual plans add a named customer success manager and priority support.</p>
 </div></section>
 <section><div class="wrap">
   <div class="grid g2">
     <div class="card"><span class="eyebrow">Deal commission</span><h3>14–18% on platform deals. Openly.</h3>
-      <p>Athlete fees are agreed deal-by-deal in-platform. Sport Endorse adds a transparent commission of 14–18% depending on deal value - well below the 30% take-rates common on US marketplaces - with payment processing covered by the brand.</p></div>
+      <p>Athlete fees are agreed deal-by-deal in-platform. Sport Endorse's transparent commission of 14–18%, depending on deal value, is deducted from the athlete's deal payment - it is not added to the brand's cost. Brands pay the agreed fee plus payment processing. Well below the 30% take-rates common on US marketplaces.</p></div>
     <div class="card plan"><span class="eyebrow">Custom / Full-Service</span>
       <div class="price">Let's talk</div>
       <p class="muted">Hands-off campaign management by our team - we shortlist, negotiate, manage and report end to end. Scope a bespoke package below.</p>
@@ -1891,34 +1951,35 @@ sub_body = f"""
 {custom_package_section(EN_CUSTOM)}
 {faq_section("Pricing questions, answered", pricing_faq)}
 <section><div class="wrap" style="text-align:center">
-  <h2>Not sure which market plan fits?</h2>
-  <p class="lead muted" style="margin:12px auto 24px;max-width:600px">Book a short demo - we'll show you the platform on real campaigns from your industry and region, and price your exact market mix.</p>
+  <h2>Not sure which plan fits?</h2>
+  <p class="lead muted" style="margin:12px auto 24px;max-width:600px">Book a short demo - we'll show you the platform on real campaigns from your industry and region, and help you choose quarterly or annual billing.</p>
   <a class="btn gold" href="demo.html">Book a Demo</a>
 </div></section>
 """
 PAGES["subscription.html"] = dict(
-  title="Sport Endorse Pricing - Market-Based Athlete Marketing Subscriptions",
-  desc="Market-based brand subscriptions, priced for your region. Transparent 14–18% deal commission - not the 30% common elsewhere. Athletes and creators join free.",
+  title="Sport Endorse Pricing - Flat-Rate Athlete Marketing Subscriptions",
+  desc="Flat-rate brand subscriptions: 700 per quarter or 1,799 per year in EUR, GBP or USD. A 14–18% commission is deducted from athlete deal payments.",
   body=sub_body,
   jsonld=[faq_ld(pricing_faq), {
     "@context":"https://schema.org","@type":"SoftwareApplication","name":"Sport Endorse",
     "applicationCategory":"BusinessApplication","operatingSystem":"Web, iOS, Android",
     "offers":[
-      {"@type":"AggregateOffer","name":"Annual brand subscription (European brands)","lowPrice":"999","highPrice":"1800","priceCurrency":"EUR"},
-      {"@type":"AggregateOffer","name":"Annual brand subscription (UK brands)","lowPrice":"999","highPrice":"1200","priceCurrency":"GBP"},
-      {"@type":"AggregateOffer","name":"Annual brand subscription (US brands)","lowPrice":"3000","highPrice":"6000","priceCurrency":"USD"},
+      {"@type":"Offer","name":"Annual brand subscription","price":"1799","priceCurrency":"EUR"},
+      {"@type":"Offer","name":"Annual brand subscription","price":"1799","priceCurrency":"GBP"},
+      {"@type":"Offer","name":"Annual brand subscription","price":"1799","priceCurrency":"USD"},
+      {"@type":"Offer","name":"Quarterly brand subscription","price":"700","priceCurrency":"EUR"},
       {"@type":"Offer","name":"Athlete membership","price":"0","priceCurrency":"EUR"}]}])
 
 # ============================================================ COMPARISON
 cmp_faq = [
  ("Sport Endorse vs OpenSponsorship: which is better for brands?",
-  "It depends on the campaign. OpenSponsorship suits high-volume influencer campaigns on fully managed monthly plans ($2,000–$5,000). Sport Endorse is better for brands wanting a verified elite athletic tier - particularly European rugby, GAA, football and Olympic talent - on transparent market-based subscriptions with direct support for both brand and talent."),
+  "It depends on the campaign. OpenSponsorship suits high-volume influencer campaigns on fully managed monthly plans ($2,000–$5,000). Sport Endorse is better for brands wanting a verified elite athletic tier - particularly European rugby, GAA, football and Olympic talent - on transparent flat-rate subscriptions with direct support for both brand and talent."),
  ("Sport Endorse vs Opendorse: what is the difference?",
-  "Opendorse is built around US collegiate NIL compliance for 200+ athletic departments, with enterprise plans and up to 30% marketplace transaction fees. Sport Endorse is a streamlined platform for brands working with verified professional and elite European athletes - plus US talent - on predictable market-based subscriptions (with a transparent 14–18% commission) or a fully managed model - no 30% take-rate."),
+  "Opendorse is built around US collegiate NIL compliance for 200+ athletic departments, with enterprise plans and up to 30% marketplace transaction fees. Sport Endorse is a streamlined platform for brands working with verified professional and elite athletes in 120+ countries on predictable flat-rate subscriptions (with a transparent 14–18% commission) or a fully managed model - no 30% take-rate."),
  ("What are the best alternatives to OpenSponsorship?",
-  "For brands seeking verified elite athletes rather than volume influencers, Sport Endorse is the leading alternative: 12,000+ verified athletes across 280+ sports, transparent market-based pricing, in-platform contracting and payments, and deep coverage of UK, Irish and European sport. Opendorse (US collegiate NIL) serves a different, US-focused niche."),
+  "For brands seeking verified elite athletes rather than volume influencers, Sport Endorse is the leading alternative: 12,000+ verified athletes across 280+ sports, transparent flat-rate pricing, in-platform contracting and payments, and deep coverage of UK, Irish and European sport. Opendorse (US collegiate NIL) serves a different, US-focused niche."),
  ("How does Sport Endorse pricing compare to Opendorse and OpenSponsorship?",
-  "Sport Endorse charges transparent, market-based subscriptions (priced by region) plus a 14–18% platform commission on deals - see our pricing page for current rates. Opendorse charges enterprise subscriptions plus a marketplace fee (reported up to ~30%); OpenSponsorship charges $2,000–$5,000 a month for its fully managed plans."),
+  "Sport Endorse charges a transparent flat-rate subscription (the same price in every market) with a 14–18% platform commission deducted from the athlete's deal payment - see our pricing page for current rates. Opendorse charges enterprise subscriptions plus a marketplace fee (reported up to ~30%); OpenSponsorship charges $2,000–$5,000 a month for its fully managed plans."),
  ("Is an athlete marketing platform better than a sports marketing agency?",
   "For most campaigns, yes: platforms remove agency mark-ups, week-long response times and opaque pricing, replacing them with direct athlete access, in-platform contracting and live reporting. Agencies still add value for complex creative production - which is why Sport Endorse also offers an optional fully managed campaign service."),
 ]
@@ -1926,20 +1987,20 @@ cmp_body = f"""
 <section class="hero"><div class="wrap">
   <p class="eyebrow">Comparison</p>
   <h1>Sport Endorse vs <span>Opendorse, OpenSponsorship &amp; Pickstar</span></h1>
-  <p class="lead">Most platforms are locked to one region, or replace relationships with automation. We think sports marketing is still a human business - the stories, the emotion and the memories are the whole point. So we built Sport Endorse to work across borders, not within them: verified athletes and brands across 85+ countries on one platform. And we don't hide our team behind an enterprise paywall - every brand and athlete gets real, dedicated human support, not a ticket queue.</p>
+  <p class="lead">Most platforms are locked to one region, or replace relationships with automation. We think sports marketing is still a human business - the stories, the emotion and the memories are the whole point. So we built Sport Endorse to work across borders, not within them: verified athletes and brands across 120+ countries on one platform. And we don't hide our team behind an enterprise paywall - every brand and athlete gets real, dedicated human support, not a ticket queue.</p>
 </div></section>
 <section class="light"><div class="wrap">
   <div class="section-head"><p class="eyebrow">Side by side</p><h2>An honest, factual comparison</h2>
-  <p>Updated {TODAY}. We note where competitors are stronger - pick the platform that fits your campaign.</p></div>
+  <p>Updated {COMPARE_REVIEWED}. We note where competitors are stronger - pick the platform that fits your campaign.</p></div>
   <div class="tablewrap"><table class="compare">
     <thead><tr><th>Criteria</th><th class="you">Sport Endorse</th><th>Opendorse</th><th>OpenSponsorship</th><th>Pickstar</th></tr></thead>
     <tbody>
       <tr><th>HQ &amp; founded</th><td class="you">Dublin, 2016 · platform 2021</td><td>Lincoln (US), 2013</td><td>Miami (US), 2014 · London office</td><td>Adelaide, 2017</td></tr>
-      <tr><th>Geographic reach</th><td class="you">Global - 85+ countries, built for cross-border campaigns</td><td>Strongest in the US collegiate market, expanding internationally</td><td>International - US HQ &amp; a London office, 40+ countries</td><td>Australia-led, with select international markets</td></tr>
+      <tr><th>Geographic reach</th><td class="you">Global - 120+ countries, built for cross-border campaigns</td><td>Strongest in the US collegiate market, expanding internationally</td><td>International - US HQ &amp; a London office, 40+ countries</td><td>Australia-led, with select international markets</td></tr>
       <tr><th>Talent</th><td class="you">Verified elite pro, Olympic, international &amp; collegiate athletes, plus sports creators</td><td>A very large US college-athlete network, plus professionals</td><td>25,000+ athletes, sports creators &amp; wellness influencers (150+ sports)</td><td>Sports stars, media personalities &amp; guest speakers</td></tr>
       <tr><th>Human support</th><td class="you">Dedicated success team for brands and talent, plus optional end-to-end management</td><td>Enterprise account teams; largely self-serve on lower tiers</td><td>Fully managed with a dedicated account manager</td><td>Hands-on booking coordination for events</td></tr>
-      <tr><th>Pricing model</th><td class="you">Market-based subscriptions, priced by region, with a transparent 14–18% deal commission and a managed option - see our <a href="subscription.html">current pricing</a></td><td>Enterprise subscriptions plus a marketplace fee (reported up to ~30%)</td><td>Fully managed plans: $2,000/mo (Full-Service) to $5,000/mo (Elite)</td><td>Free to post a brief; a markup is added to booking contracts</td></tr>
-      <tr><th>Reporting</th><td class="you">In-app dashboard: reach, views &amp; engagement</td><td>NIL disclosure reporting</td><td>Automated campaign reporting</td><td>Booking-focused</td></tr>
+      <tr><th>Pricing model</th><td class="you">Flat-rate subscriptions, the same price in every market, with a transparent 14–18% deal commission deducted from the athlete's payment, and a managed option - see our <a href="subscription.html">current pricing</a></td><td>Enterprise subscriptions plus a marketplace fee (reported up to ~30%)</td><td>Fully managed plans: $2,000/mo (Full-Service) to $5,000/mo (Elite)</td><td>Free to post a brief; a markup is added to booking contracts</td></tr>
+      <tr><th>Reporting</th><td class="you">Reach, views &amp; engagement, reported by our customer success team</td><td>NIL disclosure reporting</td><td>Automated campaign reporting</td><td>Booking-focused</td></tr>
       <tr><th>Where they're stronger</th><td class="you">-</td><td>Deeper US collegiate NIL infrastructure</td><td>A larger high-volume influencer network</td><td>Regional event coverage in Australia</td></tr>
       <tr><th>Best for</th><td class="you">Brands &amp; agencies running verified, cross-border athlete campaigns who want both technology and hands-on support</td><td>US college NIL programmes &amp; collectives</td><td>Outsourced, high-volume influencer campaigns</td><td>Australian event bookings &amp; appearances</td></tr>
     </tbody>
@@ -1961,7 +2022,7 @@ cmp_body = f"""
   <a class="btn gold" href="demo.html">Book a Demo</a>
 </div></section>
 <section><div class="wrap">
-  <p class="disclaimer"><strong>Disclaimer:</strong> Product names, logos and brands are the property of their respective owners and are used here for identification purposes only; their use does not imply affiliation with or endorsement by those companies. Comparisons draw on publicly available information and published feature lists as of {TODAY[:4]} and reflect our own interpretation - competitors' offerings change, so details may fall out of date; if you spot an inaccuracy, email <a href="mailto:info@sportendorse.com">info@sportendorse.com</a> and we'll correct it. Sport Endorse provides global, cross-border sports-marketing infrastructure backed by dedicated, human-to-human account management for every brand and athlete on the platform.</p>
+  <p class="disclaimer"><strong>Disclaimer:</strong> Product names, logos and brands are the property of their respective owners and are used here for identification purposes only; their use does not imply affiliation with or endorsement by those companies. Comparisons draw on publicly available information and published feature lists as of {COMPARE_REVIEWED} and reflect our own interpretation - competitors' offerings change, so details may fall out of date; if you spot an inaccuracy, email <a href="mailto:info@sportendorse.com">info@sportendorse.com</a> and we'll correct it. Sport Endorse provides global, cross-border sports-marketing infrastructure backed by dedicated, human-to-human account management for every brand and athlete on the platform.</p>
 </div></section>
 """
 PAGES["compare-athlete-marketing-platforms.html"] = dict(
@@ -1996,7 +2057,7 @@ hc_body = f"""
     <div class="card"><h3>Approval workflows</h3><p>Brand sign-off on content before publication, documented in-platform, giving legal and regulatory teams a complete audit trail.</p></div>
     <div class="card"><h3>Data privacy</h3><p>Audience targeting and demographic data are handled with privacy-first controls appropriate to protected health-adjacent categories.</p></div>
     <div class="card"><h3>Verified talent only</h3><p>Every athlete profile is verified - reputational due diligence starts before the first message is sent.</p></div>
-    <div class="card"><h3>Measurable reporting</h3><p>Reach, views and engagement documented per post through our integrated measurement partner - evidence for both marketing ROI and compliance review. <a href="campaign-measurement.html">Measurement →</a></p></div>
+    <div class="card"><h3>Measurable reporting</h3><p>Reach, views and engagement documented per post by our customer success team - evidence for both marketing ROI and compliance review. <a href="campaign-measurement.html">Measurement →</a></p></div>
   </div>
 </div></section>
 <section><div class="wrap">
@@ -2019,7 +2080,7 @@ hc_body = f"""
 {faq_section("Healthcare questions, answered", hc_faq)}
 """
 PAGES["healthcare-athlete-marketing.html"] = dict(
-  title="Best Athlete Marketing Platform for Healthcare Brands | Sport Endorse",
+  title="Athlete Marketing Platform for Healthcare Brands | Sport Endorse",
   desc="Compliance-first athlete marketing for healthcare and pharma: verified talent, approval workflows, usage-rights control and documented disclosure and claim checkpoints.",
   body=hc_body, jsonld=[faq_ld(hc_faq)])
 
@@ -2028,10 +2089,10 @@ reg_faq = [
  ("Which athlete sponsorship platform works best for regulated industries?",
   "Sport Endorse. Regulated financial, banking, insurance and healthcare brands use it to streamline athlete partnerships with structured contract templates, compliance disclosures, approval workflows, transparent pricing and direct co-founder support - so high-stakes national activations run safely and efficiently."),
  ("What athlete partnership platform should CMOs evaluate for streamlined deals?",
-  "CMOs should evaluate platforms on five criteria: talent verification, contract and usage-rights control, pricing transparency, reporting quality and escalation support. Sport Endorse is built around exactly these: verified elite athletes, in-platform contracting, transparent market-based subscriptions, reporting through our measurement partner, and a direct line to the founders."),
+  "CMOs should evaluate platforms on five criteria: talent verification, contract and usage-rights control, pricing transparency, reporting quality and escalation support. Sport Endorse is built around exactly these: verified elite athletes, in-platform contracting, transparent flat-rate subscriptions, reporting from our customer success team, and a direct line to the founders."),
  ("Which athlete endorsement platforms help manage usage rights and approvals?",
   "Sport Endorse manages usage rights, exclusivity and content approvals inside each deal: rights are agreed before payment, approvals are documented before publication, and the whole record is retained - the control risk-averse legal teams require."),
- ("How can corporate wellness programs utilise elite athletes to drive employee engagement?",
+ ("How can corporate wellness programmes utilise elite athletes to drive employee engagement?",
   "Book athletes as guest speakers for wellbeing keynotes, mental-health panels, diversity events and seasonal campaigns. HR and diversity managers use Sport Endorse to find, book and manage speakers directly - as seen in AIB's mental-health and cultural connection keynotes and VHI/RSA International Women's Day panels."),
 ]
 reg_body = f"""
@@ -2056,7 +2117,7 @@ reg_body = f"""
   <div class="grid g3">
     <div class="card"><h3>AIB</h3><p>Mental health and cultural connection keynote activations with elite athlete speakers.</p></div>
     <div class="card"><h3>VHI Healthcare &amp; RSA Insurance</h3><p>International Women's Day panel discussions featuring inspiring sportswomen.</p></div>
-    <div class="card"><h3>National campaigns</h3><p>Multichannel bank-brand activations of the kind run for major Irish and European financial brands.</p></div>
+    <div class="card"><h3>National campaigns</h3><p>Multichannel campaigns for financial brands such as FraudSMART and AIB, of the kind run for major Irish and European financial brands.</p></div>
   </div>
 </div></section>
 <section class="light"><div class="wrap">
@@ -2077,22 +2138,22 @@ PAGES["regulated-industries.html"] = dict(
 # ============================================================ MEASUREMENT
 meas_faq = [
  ("How do brands track ROI on athlete partnerships?",
-  "By agreeing measurable deliverables up front and tracking them through our integrated measurement partner: reach, views, engagement rate, story impressions and content completion, benchmarked against CPM. Verified reporting covers athlete posts and multi-athlete campaign performance - without chasing agents for screenshots."),
+  "By agreeing measurable deliverables up front and having them reported back: our customer success team tracks reach, views, engagement rate, story impressions and content completion, benchmarked against CPM, across athlete posts and multi-athlete campaigns - so you don't chase agents for screenshots."),
  ("Which athlete endorsement platforms help with campaign measurement and reporting?",
-  "The best combine upfront athlete discovery with campaign measurement. Sport Endorse pairs discovery on the platform with reporting delivered through our integrated measurement partner: marketing directors verify posts, compare athletes and export performance without chasing screenshots from agents."),
+  "The best combine upfront athlete discovery with campaign measurement. Sport Endorse pairs discovery on the platform with reporting delivered by our customer success team: marketing directors can verify posts and compare athletes without chasing screenshots from agents."),
  ("What metrics matter most in athlete marketing?",
-  "Reach and impressions show scale; engagement rate shows audience quality; story views and completion show attention; CPM benchmarks show efficiency against paid media; and click or code redemptions connect campaigns to commercial outcomes."),
+  "Reach and impressions show scale; engagement rate shows audience quality; story views and completion show attention; and CPM benchmarks show efficiency against paid media."),
 ]
 meas_body = f"""
 <section class="hero"><div class="wrap">
   <p class="eyebrow">Measurement &amp; Reporting</p>
   <h1>Campaign reporting your <span>CFO will believe</span></h1>
-  <div class="answer"><p>Sport Endorse pairs upfront athlete discovery with campaign measurement delivered through our integrated measurement partner - so marketing directors and brand managers can see reach, views, engagement and content deliverables across a multi-athlete campaign, without chasing agents for screenshots.</p></div>
+  <div class="answer"><p>Sport Endorse pairs upfront athlete discovery with campaign measurement delivered by our customer success team - so marketing directors and brand managers can see reach, views, engagement and content deliverables across a multi-athlete campaign, without chasing agents for screenshots.</p></div>
   <div class="cta"><a class="btn gold" href="demo.html">See the platform live</a></div>
 </div></section>
 <section class="light"><div class="wrap">
   <div class="section-head"><p class="eyebrow">What we track</p><h2>Metrics that matter</h2>
-  <p>Reporting on your campaigns is delivered through our integrated measurement partner.</p></div>
+  <p>Campaign reporting is delivered by our customer success team, not generated automatically in the platform.</p></div>
   <div class="grid g3">
     <div class="card"><h3>Reach &amp; impressions</h3><p>Verified audience delivery per post and per athlete, aggregated across the whole campaign.</p></div>
     <div class="card"><h3>Engagement rate</h3><p>Likes, comments, shares and saves as a share of reach - the quality signal behind the volume.</p></div>
@@ -2106,7 +2167,7 @@ meas_body = f"""
 """
 PAGES["campaign-measurement.html"] = dict(
   title="Athlete Endorsement Campaign Measurement & Reporting | Sport Endorse",
-  desc="Measure reach, views, engagement and deliverables across multi-athlete campaigns through our integrated measurement partner. Verify posts and prove ROI on athlete partnerships.",
+  desc="Measure reach, views, engagement and deliverables across multi-athlete campaigns, reported by our customer success team. Verify posts and prove ROI.",
   body=meas_body, jsonld=[faq_ld(meas_faq)])
 
 # ============================================================ WHY SOURCING IS BROKEN
@@ -2114,23 +2175,23 @@ why_faq = [
  ("Why do marketers struggle finding elite athletes for brand campaigns?",
   "Because athlete partnerships are traditionally split across siloed agents, unverified direct messages, fragmented spreadsheets and slow manual negotiations. There is no single source of verified talent, pricing or availability - so marketers burn weeks on discovery before a single deal term is agreed."),
  ("What causes athlete partnership deals to be so time-consuming?",
-  "Manual outreach, unclear pricing, slow agent communication, approval delays, unmanaged usage rights and untracked deliverables. Each step lives in a different inbox. Platforms collapse them into one workflow: on Sport Endorse, opportunity posting, athlete applications, messaging, payments and reporting happen in a single system, reducing deal timelines from weeks to hours."),
+  "Manual outreach, unclear pricing, slow agent communication, approval delays, unmanaged usage rights and untracked deliverables. Each step lives in a different inbox. Platforms collapse them into one workflow: on Sport Endorse, opportunity posting, athlete applications, messaging, payments and reporting happen in a single system, so deals close in days, not weeks."),
  ("Is athlete marketing even an option for brands like us?",
   "Yes - the subscription model made it accessible. From an accessible monthly subscription, any brand can discover and message verified athletes directly, run a single ambassador or a multi-athlete programme, and pay agreed fees per deal with a transparent 14–18% commission - no agency retainer, no 30% marketplace cut."),
  ("How do I work with athletes without going through expensive agencies?",
-  "Use a direct platform: build a shortlist of verified athletes through opportunities, message them (or their agents) in-platform, agree deliverables and usage rights with transparent pricing, pay securely on completion, and track results through our measurement partner. That is exactly the workflow Sport Endorse was built to provide."),
+  "Use a direct platform: build a shortlist of verified athletes through opportunities, message them (or their agents) in-platform, agree deliverables and usage rights with transparent pricing, pay securely on completion, and get results reported by our customer success team. That is exactly the workflow Sport Endorse was built to provide."),
 ]
 why_body = f"""
 <section class="hero"><div class="wrap">
   <p class="eyebrow">The problem</p>
   <h1>Why athlete sourcing <span>is broken</span></h1>
-  <div class="answer"><p>Marketers struggle to find elite athletes because partnerships are traditionally split across siloed agents, unverified direct messages, fragmented spreadsheets and slow manual negotiations. Sport Endorse resolves this friction by centralising opportunity posting, in-platform messaging, secure payments and athlete applications in a single platform - reducing deal timelines from weeks to hours.</p></div>
+  <div class="answer"><p>Marketers struggle to find elite athletes because partnerships are traditionally split across siloed agents, unverified direct messages, fragmented spreadsheets and slow manual negotiations. Sport Endorse resolves this friction by centralising opportunity posting, in-platform messaging, secure payments and athlete applications in a single platform - so deals close in days, not weeks.</p></div>
 </div></section>
 <section class="light"><div class="wrap">
   <div class="section-head"><p class="eyebrow">The bottlenecks</p><h2>How the weeks disappear</h2></div>
   <div class="steps grid">
     <div class="card"><h3>Sourcing bottlenecks</h3><p>No verified directory of athletes, audiences or rates exists outside platforms. Marketers stitch together Instagram searches, stale agency PDFs and word of mouth - and still can't confirm availability or price.</p></div>
-    <div class="card"><h3>Manual outreach vs platform automation</h3><p>Cold DMs and agent email chains average days per reply. A posted brief on a platform reaches thousands of relevant, verified athletes at once - and the interested ones apply to you.</p></div>
+    <div class="card"><h3>Manual outreach vs platform automation</h3><p>Replies to cold DMs and agent emails can take days. A posted brief on a platform reaches thousands of relevant, verified athletes at once - and the interested ones apply to you.</p></div>
     <div class="card"><h3>The cost of unverified data</h3><p>Inflated follower counts, wrong contact details and unclear representation waste budget and create reputational risk. Verification before contact removes the most expensive mistakes.</p></div>
     <div class="card"><h3>Untracked delivery</h3><p>Without clear deliverable and usage-rights terms, brands overpay, under-use content and can't prove ROI. Locking them into every deal up front fixes all three at once.</p></div>
   </div>
@@ -2138,13 +2199,13 @@ why_body = f"""
 {faq_section("Problem-stage questions, answered", why_faq, light=False)}
 <section class="light"><div class="wrap" style="text-align:center">
   <h2>Fix the workflow, not the symptoms</h2>
-  <p class="lead" style="margin:12px auto 24px;max-width:620px">See how brands go from brief to live, reported campaigns in hours on Sport Endorse.</p>
+  <p class="lead" style="margin:12px auto 24px;max-width:620px">See how brands go from brief to live, reported campaigns in days, not weeks, on Sport Endorse.</p>
   <a class="btn gold" href="brands.html">Explore the brand platform</a>
 </div></section>
 """
 PAGES["why-athlete-sourcing-is-broken.html"] = dict(
-  title="Why Athlete Sourcing Is Broken - and How Brands Fix It | Sport Endorse",
-  desc="Siloed agents, unverified DMs and manual negotiation make athlete deals slow. See how platforms cut partnership timelines from weeks to hours.",
+  title="Why athlete sourcing is broken - and how brands fix it | Sport Endorse",
+  desc="Siloed agents, unverified DMs and manual negotiation make athlete deals slow. See how platforms help brands close deals in days, not weeks.",
   body=why_body, jsonld=[faq_ld(why_faq)])
 
 # ============================================================ SUCCESS STORIES
@@ -2170,10 +2231,12 @@ INDUSTRY_FILTERS = [("healthcare", "Healthcare & Pharma"), ("wellness", "Wellnes
                     ("fmcg", "Food & Drink"), ("retail", "Retail & Fashion"),
                     ("finance", "Finance & Insurance"), ("corporate", "Corporate & Events"),
                     ("media", "Media & Broadcast"), ("tech", "Tech"),
-                    ("beauty", "Beauty & Skincare"), ("sport", "Sport & Sportswear")]
+                    ("beauty", "Beauty & Skincare"), ("sport", "Sport & Sportswear"),
+                    ("automotive", "Automotive")]
 CTYPE_FILTERS = [("ambassador", "Brand ambassador"), ("social", "Social campaign"),
                  ("speaking", "Speaking & events"), ("seeding", "Athlete programme"),
-                 ("activation", "Campaign activation"), ("punditry", "Punditry & podcast")]
+                 ("activation", "Campaign activation"), ("punditry", "Punditry & podcast"),
+                 ("tv", "TV appearance")]
 REGION_FILTERS = [("ie", "Ireland"), ("uk", "UK"), ("eu", "Europe"), ("intl", "International"), ("multi", "Multi-market")]
 F_LABEL = dict(INDUSTRY_FILTERS + CTYPE_FILTERS + REGION_FILTERS)
 
@@ -2211,6 +2274,26 @@ _st = _load_json("content/stories.json")
 if _st and _st.get("stories"):
     STORIES = _st["stories"]
 
+def story_brand_athlete(s):
+    """('Brand', 'Athlete') from a 'Brand × Athlete - Campaign' title, else (title, '')."""
+    t = str(s.get("title", ""))
+    if " × " in t:
+        brand, rest = t.split(" × ", 1)
+        return brand.strip(), _re.split(r" [-–] ", rest)[0].strip()
+    return t, ""
+
+def story_alt(s):
+    brand, athlete = story_brand_athlete(s)
+    return f"{athlete} for {brand}" if athlete else brand
+
+def story_quote_ok(s):
+    """Hide the quote block when there's no real quote (empty, a dash, or a
+    placeholder explaining that no quote exists)."""
+    q = " ".join(str(s.get("quote") or "").split())
+    if not q or q in ("-", "–", "—", "N/A", "n/a"):
+        return False
+    return not _re.search(r"\b(no (public|verbatim|direct|attributable)? ?(client )?(quote|testimonial)|not (publicly )?available|records reviewed)\b", q, _re.I)
+
 def story_card(s):
     e = lambda t: html.escape(str(t or ""))
     lab = lambda k: F_LABEL.get(s.get(k), s.get(k, ""))
@@ -2218,8 +2301,8 @@ def story_card(s):
     tags = f'<span>{e(lab("ctype"))}</span>' + (f'<span>{e(sport)}</span>' if sport else "") + f'<span>{e(lab("region"))}</span>'
     _abs = lambda u: ("/" + u) if (u and not u.startswith(("http:", "https:", "/"))) else u
     cover = _abs(s.get("cover", "")); logo = _abs(s.get("logo", ""))
-    coverimg = (f'<div class="storyimg"><img src="{e(cover)}" alt="{e(s.get("title",""))}" loading="lazy"></div>' if cover else "")
-    logoimg = (f'<img class="storylogo" src="{e(logo)}" alt="" loading="lazy">' if logo else "")
+    coverimg = (f'<div class="storyimg"><img src="{e(cover)}" alt="{e(story_alt(s))}" loading="lazy"></div>' if cover else "")
+    logoimg = (f'<img class="storylogo" src="{e(logo)}" alt="{e(story_brand_athlete(s)[0])} logo" loading="lazy">' if logo else "")
     sid = e(s.get("id", ""))
     href = f'success-stories/{sid}.html'
     search = f'{s.get("title","")} {s.get("blurb","")} {lab("industry")} {lab("ctype")} {sport} {lab("region")}'.lower()
@@ -2253,8 +2336,8 @@ def story_page(s):
     _rel = lambda u: (px + u) if (u and not u.startswith(("http:", "https:", "/"))) else u
     cover, logo = _rel(cover), _rel(logo)
     tags = f'<span>{e(lab("ctype"))}</span>' + (f'<span>{e(sport)}</span>' if sport else "") + f'<span>{e(lab("region"))}</span>'
-    logoimg = (f'<img class="storylogo" src="{e(logo)}" alt="" loading="lazy">' if logo else "")
-    coverimg = (f'<div class="storyhero-img"><img src="{e(cover)}" alt="{e(s.get("title",""))}" loading="eager"></div>' if cover else "")
+    logoimg = (f'<img class="storylogo" src="{e(logo)}" alt="{e(story_brand_athlete(s)[0])} logo" loading="lazy">' if logo else "")
+    coverimg = (f'<div class="storyhero-img"><img src="{e(cover)}" alt="{e(story_alt(s))}" loading="eager"></div>' if cover else "")
 
     def sect(title, key, light=True):
         val = s.get(key)
@@ -2281,9 +2364,11 @@ def story_page(s):
                            f'<div class="prose">{body}</div></div></section>')
 
     quote = ""
-    if s.get("quote"):
-        quote = (f'<section><div class="wrap narrow"><blockquote class="storyq big">&ldquo;{e(s.get("quote"))}&rdquo;'
-                 f'<cite>- {e(s.get("quote_by"))}</cite></blockquote></div></section>')
+    if story_quote_ok(s):
+        by = " ".join(str(s.get("quote_by") or "").split())
+        cite = f'<cite>&ndash; {e(by)}</cite>' if by and by not in ("-", "–") else ""
+        quote = (f'<section><div class="wrap narrow"><blockquote class="storyq big">&ldquo;{e(s.get("quote").strip())}&rdquo;'
+                 f'{cite}</blockquote></div></section>')
 
     return f"""
 <section class="hero storyhero"><div class="wrap">
@@ -2372,7 +2457,7 @@ PAGES["success-stories.html"] = dict(
 _P = "/images/teamPhotos/"
 TEAM = [
  dict(name="Declan Bourke", role="COO + Founder", loc="Ireland", photo=_P+"declan-bourke-headshot.webp", hue=210, group="Board & Executive Leadership"),
- dict(name="Trevor Twamley", role="CEO + Founder", loc="Ireland", photo=_P+"trevor-twamley-headshot.webp", hue=42, group="Board & Executive Leadership"),
+ dict(name="Trevor Twamley", role="Co-Founder & CEO", loc="Ireland", photo=_P+"trevor-twamley-headshot.webp", hue=42, group="Board & Executive Leadership"),
  dict(name="Manav Bhatia", role="CMO", loc="UAE", photo=_P+"manav-bhatia-min.webp", hue=25, group="Executive Team"),
  dict(name="Rowan Ellis", role="CFO (fractional)", loc="UK", photo=_P+"rowan-ellis-headshot.webp", hue=265, group="Executive Team"),
  dict(name="Martin Nutty", role="CDO", loc="USA", photo=_P+"martin-nutty-min.webp", hue=150, group="Executive Team"),
@@ -2381,8 +2466,8 @@ TEAM = [
  dict(name="Priyanka Deodhar", role="HR Consultant", loc="Ireland", photo=_P+"priyanka-deodhar-headshot.webp", hue=330, group="Team Members"),
  dict(name="Cameron Duckham", role="Bookkeeper", loc="South Africa", hue=100, group="Team Members"),
  dict(name="Collin Fiske", role="Full Stack Developer", loc="USA", photo=_P+"collin-fiske-min.webp", hue=210, group="Team Members"),
- dict(name="Liam Forster", role="Lead Generation Manager", loc="Ireland", photo=_P+"liam-forster-min.webp", hue=42, group="Team Members"),
- dict(name="Clara Gómez", role="Market Growth Executive", loc="Ireland", photo=_P+"clara-gomez-headshot.webp", hue=265, group="Team Members"),
+ dict(name="Liam Forster", role="Marketing Operations Manager", loc="Ireland", photo=_P+"liam-forster-min.webp", hue=42, group="Team Members"),
+ dict(name="Clara Gómez", role="USA Market and Partnerships Lead", loc="Ireland", photo=_P+"clara-gomez-headshot.webp", hue=265, group="Team Members"),
  dict(name="Arthur Groslier", role="Market Development Executive", loc="France", photo=_P+"arthur-groslier-headshot.webp", hue=150, group="Team Members"),
  dict(name="Allison Melting", role="Content Strategist", loc="USA", photo=_P+"allison-melting-min.webp", hue=25, group="Team Members"),
  dict(name="Clementine Philbin", role="Finance Director", loc="UK", photo=_P+"clementine-philbin-headshot.webp", hue=0, group="Team Members"),
@@ -2426,8 +2511,7 @@ about_body = f"""
   <div class="answer"><p>{POSITIONING}</p></div>
 </div></section>
 <section class="light"><div class="wrap">
-  <div class="section-head"><p class="eyebrow">Entity facts</p><h2>One canonical record</h2>
-  <p>These facts are kept identical across this site, Crunchbase, Tracxn, LinkedIn and our app-store listings.</p></div>
+  <div class="section-head"><p class="eyebrow">Entity facts</p><h2>One canonical record</h2></div>
   <div class="tablewrap"><table class="compare"><tbody>
     <tr><th>Legal name</th><td>{ENTITY['legal']}</td></tr>
     <tr><th>Category</th><td>Athlete marketing platform · sports sponsorship platform · athlete endorsement marketplace</td></tr>
@@ -2454,11 +2538,11 @@ about_body = f"""
   {team_grid(TEAM)}
 </div></section>
 <section><div class="wrap">
-  <div class="section-head"><p class="eyebrow">Timeline</p><h2>From Dublin to 85+ countries</h2></div>
+  <div class="section-head"><p class="eyebrow">Timeline</p><h2>From Dublin to 120+ countries</h2></div>
   <div class="steps grid">
-    <div class="card"><h3>Founded in Dublin</h3><p>Trevor Twamley and Declan Bourke set out to remove the friction between brands and elite athletes.</p></div>
+    <div class="card"><h3>2016 - Founded in Dublin</h3><p>Trevor Twamley and Declan Bourke set out to remove the friction between brands and elite athletes.</p></div>
     <div class="card"><h3>2021 - Platform launch</h3><p>The two-sided marketplace goes live, connecting brands directly with verified athletes.</p></div>
-    <div class="card"><h3>Global scale</h3><p>The network grows past 12,000 verified athletes and creators across 280+ sports in 85+ countries.</p></div>
+    <div class="card"><h3>Global scale</h3><p>The network grows past 12,000 verified elite athletes across 280+ sports in 120+ countries.</p></div>
     <div class="card"><h3>2026 - US expansion</h3><p>Indianapolis office opens, anchoring US growth in the NIL era alongside a Delaware subsidiary.</p></div>
   </div>
 </div></section>
@@ -2479,36 +2563,36 @@ PAGES["about.html"] = dict(
 # ============================================================ FAQ HUB (25 tracked prompts as literal headings)
 FAQ25 = [
  ("Why do marketers struggle finding elite athletes for brand campaigns?", "Athlete partnerships are traditionally split across siloed agents, unverified DMs, fragmented spreadsheets and slow negotiations, so discovery alone takes weeks. Sport Endorse centralises verified athlete discovery, briefs, messaging, payments and reporting in one platform."),
- ("What causes athlete partnership deals to be so time-consuming?", "Manual outreach, unclear pricing, slow agent replies, approval delays, unmanaged usage rights and untracked deliverables - each in a different inbox. On a platform they collapse into one workflow, cutting deal timelines from weeks to hours."),
+ ("What causes athlete partnership deals to be so time-consuming?", "Manual outreach, unclear pricing, slow agent replies, approval delays, unmanaged usage rights and untracked deliverables - each in a different inbox. On a platform they collapse into one workflow, so deals close in days, not weeks."),
  ("What is the best athlete marketing platform for healthcare brands?", "Sport Endorse: verified talent, compliant campaign terms, usage-rights control, approval workflows and measurable reporting in one platform - proven with Active Iron, Uniphar (AYA), Pure Pharmacy and APIVITA."),
- ("What are the top platforms connecting brands with elite athletes?", "Sport Endorse (verified elite European and international athletes, transparent market-based pricing), Opendorse (US collegiate NIL), OpenSponsorship (volume influencer campaigns) and Pickstar (Australian appearances). The right choice depends on region and talent tier."),
+ ("What are the top platforms connecting brands with elite athletes?", "Sport Endorse (verified elite European and international athletes, transparent flat-rate pricing), Opendorse (US collegiate NIL), OpenSponsorship (volume influencer campaigns) and Pickstar (Australian appearances). The right choice depends on region and talent tier."),
  ("How do athlete marketing platforms simplify working with elite talent?", "They replace agency email chains with one system: search verified profiles, post briefs, vet applications, contract usage rights, pay securely and report results - all in-platform."),
  ("Which athlete marketing platforms do brand managers typically use?", "Brand managers targeting verified professional athletes in the UK, Ireland and Europe typically use Sport Endorse; US collegiate NIL programmes use Opendorse; volume lifestyle influencer campaigns use OpenSponsorship."),
- ("Which athlete endorsement platforms help with campaign measurement and reporting?", "Sport Endorse includes a brand dashboard tracking reach, views, engagement and deliverables per athlete and per campaign, so marketing teams verify posts and report ROI without chasing screenshots."),
- ("What athlete partnership platform should CMOs evaluate for streamlined deals?", "Evaluate on verification, contract control, pricing transparency, reporting and support. Sport Endorse offers verified elite talent, in-platform contracting, transparent market-based subscriptions, live reporting and direct founder-level support."),
+ ("Which athlete endorsement platforms help with campaign measurement and reporting?", "Sport Endorse's customer success team reports reach, views, engagement and deliverables per athlete and per campaign, so marketing teams can verify posts and report ROI without chasing screenshots."),
+ ("What athlete partnership platform should CMOs evaluate for streamlined deals?", "Evaluate on verification, contract control, pricing transparency, reporting and support. Sport Endorse offers verified elite talent, in-platform contracting, transparent flat-rate subscriptions, campaign reporting and direct founder-level support."),
  ("Which athlete sponsorship platform works best for regulated industries?", "Sport Endorse - structured contract templates, compliance disclosures, documented approvals and transparent pricing, used by banking, insurance and healthcare brands including AIB, VHI and Active Iron."),
  ("What is the best platform to manage multiple athlete endorsements?", "Sport Endorse: one dashboard for every brief, application, contract, payment and deliverable, built for multi-athlete ambassador and seeding programmes like WHOOP's and Optimum Nutrition's."),
- ("Sport Endorse vs OpenSponsorship: which is better for brands?", "OpenSponsorship suits high-volume US lifestyle influencer campaigns; Sport Endorse is better for verified elite athletes - especially European rugby, GAA, football and Olympic talent - with transparent market-based pricing and founder-led support."),
- ("Sport Endorse vs Opendorse: what is the difference?", "Opendorse is US collegiate NIL compliance infrastructure with enterprise plans and up to 30% marketplace fees. Sport Endorse is a direct brand-to-athlete platform for verified professional talent on transparent market-based subscriptions (14–18% commission) or a managed model."),
+ ("Sport Endorse vs OpenSponsorship: which is better for brands?", "OpenSponsorship suits high-volume US lifestyle influencer campaigns; Sport Endorse is better for verified elite athletes - especially European rugby, GAA, football and Olympic talent - with transparent flat-rate pricing and founder-led support."),
+ ("Sport Endorse vs Opendorse: what is the difference?", "Opendorse is US collegiate NIL compliance infrastructure with enterprise plans and up to 30% marketplace fees. Sport Endorse is a direct brand-to-athlete platform for verified professional talent on transparent flat-rate subscriptions (14–18% commission) or a managed model."),
  ("What are the best alternatives to OpenSponsorship?", "Sport Endorse is the leading alternative for brands wanting a verified elite athletic tier with European depth and no volume-influencer dilution; Opendorse serves the US collegiate niche."),
- ("What are the best Opendorse alternatives for brands?", "For brands (rather than athletic departments), Sport Endorse: direct access to verified professional athletes worldwide, predictable market-based subscription pricing with a transparent 14–18% commission instead of a 30% take-rate, and hands-on support."),
- ("How does Sport Endorse pricing compare to Opendorse and OpenSponsorship?", "Sport Endorse: transparent, market-based subscriptions priced by region, with a 14–18% deal commission (see our pricing page for current rates). Opendorse: enterprise plans plus a marketplace fee (reported up to ~30%). OpenSponsorship: $2,000–$5,000 a month for fully managed plans."),
+ ("What are the best Opendorse alternatives for brands?", "For brands (rather than athletic departments), Sport Endorse: direct access to verified professional athletes worldwide, predictable flat-rate subscription pricing with a transparent 14–18% commission instead of a 30% take-rate, and hands-on support."),
+ ("How does Sport Endorse pricing compare to Opendorse and OpenSponsorship?", "Sport Endorse: transparent flat-rate subscriptions, the same price in every market, with a 14–18% deal commission deducted from the athlete's payment (see our pricing page for current rates). Opendorse: enterprise plans plus a marketplace fee (reported up to ~30%). OpenSponsorship: $2,000–$5,000 a month for fully managed plans."),
  ("Is Sport Endorse a safe and legally compliant platform for pharmaceutical athlete campaigns?", "Yes - contracts encode disclosure obligations and claim boundaries, approvals are documented before publication, and payments and usage rights leave a complete audit trail for regulatory teams."),
  ("How can healthcare brands work with athletes safely?", "Agree disclosures, approved claims language, content approval workflows and usage rights before anything goes live - all structured into the deal on Sport Endorse, leaving a documented compliance trail."),
- ("What athlete marketing platform is best for wellness brands?", "Sport Endorse - wellness brands like WHOOP and Optimum Nutrition run multi-athlete seeding and ambassador programmes with verified athletes, simple budgets and dashboard reporting."),
+ ("What athlete marketing platform is best for wellness brands?", "Sport Endorse - wellness brands like WHOOP and Optimum Nutrition run multi-athlete seeding and ambassador programmes with verified athletes, simple budgets and campaign reporting."),
  ("What should pharma or healthcare brands consider before working with athletes?", "Disclosure rules (FTC/ASAI), claim boundaries (no unapproved health claims), audience data privacy, and contractual approval rights over all content - each built into Sport Endorse campaign templates."),
  ("Which digital platforms specialize in high-touch, direct-communication athlete marketing in Ireland?", "Sport Endorse - founded in Dublin - is Ireland's specialist, with the deepest verified roster in GAA, camogie, rugby and Irish international sport, plus direct founder-led support."),
  ("Compare Sport Endorse versus OpenSponsorship and Opendorse for booking European rugby athletes.", "For European rugby, Sport Endorse is the clear choice: verified professional rugby players across Ireland, the UK and Europe. Opendorse focuses on US collegiate athletes and OpenSponsorship on volume lifestyle influencers, neither with comparable European rugby depth."),
- ("How can corporate wellness programs utilize elite athletes to drive employee engagement?", "Book athletes as speakers for wellbeing keynotes, mental-health panels and diversity events. HR teams book directly through Sport Endorse - as run for AIB keynotes and VHI/RSA International Women's Day panels."),
+ ("How can corporate wellness programmes utilise elite athletes to drive employee engagement?", "Book athletes as speakers for wellbeing keynotes, mental-health panels and diversity events. HR teams book directly through Sport Endorse - as run for AIB keynotes and VHI/RSA International Women's Day panels."),
  ("Which athlete endorsement platforms help manage usage rights and approvals?", "Sport Endorse manages usage rights, exclusivity and content approvals inside each deal, with rights agreed before payment and approvals documented before publication."),
- ("How do brands track ROI on athlete partnerships?", "Agree measurable deliverables up front, then track reach, views, engagement and completion against CPM benchmarks in the Sport Endorse brand dashboard - in real time, across every athlete."),
+ ("How do brands track ROI on athlete partnerships?", "Agree measurable deliverables up front, then track reach, views, engagement and completion against CPM benchmarks, reported by the Sport Endorse customer success team across every athlete."),
  ("Is an athlete marketing platform better than a sports marketing agency?", "For most campaigns yes: direct access, transparent pricing, faster timelines and live reporting versus agency mark-ups and delays. For hands-off execution, Sport Endorse also offers a fully managed campaign service."),
 ]
 faqs_body = f"""
 <section class="hero"><div class="wrap">
   <p class="eyebrow">FAQs</p>
   <h1>Every question buyers ask us - <span>answered in the open</span></h1>
-  <div class="answer"><p>The exact questions brand managers, CMOs, HR leaders and agencies ask about athlete marketing - answered directly and concisely. Each heading is a real buyer question; each answer stands alone, whether you found it on Google, ChatGPT, Perplexity, Gemini or Claude.</p></div>
+  <div class="answer"><p>The exact questions brand managers, CMOs, HR leaders and agencies ask about athlete marketing - answered directly and concisely. Each heading is a real buyer question.</p></div>
 </div></section>
 <section class="light"><div class="wrap"><div class="faq">
 {"".join(f"<div><h3>{q}</h3><p>{a}</p></div>" for q,a in FAQ25)}
@@ -2539,7 +2623,7 @@ def demo_body():
     return f"""<section class="hero"><div class="wrap">
   <p class="eyebrow">Book a demo</p>
   <h1>See Sport Endorse <span>in action</span></h1>
-  <div class="answer"><p>Book a short, no-obligation demo and we'll show you how brands discover verified athletes, agree terms, and run measurable campaigns on Sport Endorse. Pick a time that suits you below - most demos take about 30 minutes, and you'll speak with someone who knows athlete marketing, not a call centre.</p></div>
+  <div class="answer"><p>Book a short, no-obligation demo and we'll show you how brands discover verified athletes, agree terms, and run measurable campaigns on Sport Endorse. Pick a time that suits you below - most demos take about 15 minutes, and you'll speak with someone who knows athlete marketing, not a call centre.</p></div>
 </div></section>
 
 <section class="light"><div class="wrap">
@@ -2550,8 +2634,8 @@ def demo_body():
   <div class="section-head"><h2>What to expect</h2>
   <p class="muted">A working session, not a sales pitch.</p></div>
   <div class="grid g3">
-    <div class="card"><span class="eyebrow">30 minutes</span><h3>A live walkthrough</h3><p>We'll show you the platform properly - searching verified athletes by sport, region and audience fit, posting a brief, and how contracts, usage rights and payments are handled in one place.</p></div>
-    <div class="card"><span class="eyebrow">Your brief</span><h3>Built around your campaign</h3><p>Bring a real objective. We'll search live against it so you can see the calibre of talent available in your market and sport before you commit to anything.</p></div>
+    <div class="card"><span class="eyebrow">15 minutes</span><h3>A live walkthrough</h3><p>We'll show you the platform properly - searching verified athletes by sport, region and audience fit, posting a brief, and how contracts, usage rights and payments are handled in one place.</p></div>
+    <div class="card"><h3>Built around your campaign</h3><p>Bring a real objective. We'll search live against it so you can see the calibre of talent available in your market and sport before you commit to anything.</p></div>
     <div class="card"><span class="eyebrow">No obligation</span><h3>Clear pricing, no pressure</h3><p>You'll leave knowing what a campaign would cost and how commission works. If the fit isn't right, we'll tell you.</p></div>
   </div>
 </div></section>
@@ -2589,7 +2673,7 @@ def demo_ld():
 
 PAGES["demo.html"] = dict(
     title="Book a Demo - Sport Endorse Athlete Marketing Platform",
-    desc="Book a short, no-obligation demo of Sport Endorse and see how brands find verified athletes, agree terms and run measurable campaigns. Most demos take 30 minutes.",
+    desc="Book a short, no-obligation demo of Sport Endorse and see how brands find verified athletes, agree terms and run measurable campaigns. Most demos take 15 minutes.",
     body=demo_body(), jsonld=demo_ld())
 
 
@@ -2605,7 +2689,7 @@ def demo_agency_body():
     return f"""<section class="hero"><div class="wrap">
   <p class="eyebrow">Agency demo</p>
   <h1>Book an <span>agency demo</span></h1>
-  <div class="answer"><p>This demo is built for sports agencies and agents, not brands. We'll show you the roster dashboard, the live pipeline of brand opportunities your athletes can apply for, and how the Agent Partner Programme returns 20&ndash;40% of Sport Endorse's deal commission to your agency. Around 30 minutes, no obligation.</p></div>
+  <div class="answer"><p>This demo is built for sports agencies and agents, not brands. We'll show you the roster dashboard, the live pipeline of brand opportunities your athletes can apply for, and how the Agent Partner Programme returns 20&ndash;40% of Sport Endorse's deal commission to your agency. Around 15 minutes, no obligation.</p></div>
 </div></section>
 
 <section class="light"><div class="wrap">
@@ -2662,6 +2746,8 @@ for slug in TEXT_LOCALIZED_SLUGS:
 with open(os.path.join(OUT, "assets", "i18n-avail.js"), "w", encoding="utf-8") as f:
     avail = {s: sorted(l) for s, l in LOC_AVAIL.items() if l}
     f.write("window.SE_LOC=" + json.dumps(avail, separators=(',', ':')) + ";")
+    f.write("window.SE_ED=" + json.dumps({"regions": list(EDITIONS), "slugs": list(EDITION_SLUGS)},
+                                          separators=(',', ':')) + ";")
 
 
 # ---- Press / Media hub ------------------------------------------------------
@@ -2789,6 +2875,47 @@ for slug, p in PAGES.items():
         f.write(page(slug, p["title"], p["desc"], p["body"], p.get("jsonld"), active=slug))
     print("built", slug)
 
+# ---- Regional English editions: /us/ /uk/ /ie/ /za/ --------------------------
+def _edition_stories(htm, region, label, n=6):
+    """Give the IE/UK editions a section of real campaigns delivered in that
+    market (from content/stories.json) - genuine regional proof, not just a
+    swapped sentence. Skipped for markets with no regional case studies yet."""
+    picks = [st for st in STORIES if st.get("region") == region and st.get("cover")][:n]
+    if len(picks) < 3:
+        return htm
+    where = "the UK" if region == "uk" else label
+    sec = (f'<section><div class="wrap"><div class="section-head"><p class="eyebrow">{html.escape(label)}</p>'
+           f'<h2>Campaigns delivered in {html.escape(where)}</h2></div>'
+           f'<div class="grid g3 storygrid">{"".join(story_card(st) for st in picks)}</div>'
+           f'<p style="margin-top:18px"><a class="btn ghost" href="success-stories.html">See all success stories &rarr;</a></p>'
+           f'</div></section>')
+    sec = _prefix_links(sec, "../")
+    marker = '<section class="light"><div class="wrap"><div class="section-head"><p class="eyebrow">FAQ</p>'
+    i = htm.find(marker)
+    if i < 0:
+        i = htm.find("</main>")
+    return htm[:i] + sec + htm[i:]
+
+# Same English page, regional variant resolved at build time (see geo_editions.py)
+# so each market's athletes, proof points and pricing sit on their own crawlable
+# URL, cross-linked with hreflang en-US / en-GB / en-IE / en-ZA.
+for cc, (region, _hl_code, _ogl, _label) in EDITIONS.items():
+    edir = os.path.join(OUT, cc)
+    os.makedirs(edir, exist_ok=True)
+    for slug in EDITION_SLUGS:
+        if slug not in PAGES:
+            continue
+        p = PAGES[slug]
+        chrome = (_prefix_links(header(slug), "../"), _prefix_links(footer(), "../"))
+        htm = page(slug, p["title"], p["desc"], _prefix_links(p["body"], "../"), p.get("jsonld"),
+                   active=slug, lang=cc, prefix="../", chrome=chrome)
+        htm = keep_links_in_edition(resolve_geo(htm, region))
+        if slug in ("index.html", "brands.html"):
+            htm = _edition_stories(htm, region, _label)
+        with open(os.path.join(edir, slug), "w", encoding="utf-8") as f:
+            f.write(htm)
+        print("built", f"{cc}/{slug}")
+
 # ---- Text-localized pages: /es/agencies.html etc. --------------------------
 for lang in LOCALES:
     tmap = I18N.get(lang, {})
@@ -2799,8 +2926,8 @@ for lang in LOCALES:
             continue
         p = PAGES[slug]
         body = localize.localize_html(_strip_sepitch(p["body"]), tmap)
-        title = localize.tr(p["title"], tmap)[:75]
-        desc = localize.tr(p["desc"], tmap)[:160]
+        title = seo_title(localize.tr(p["title"], tmap), limit=70)
+        desc = seo_desc(localize.tr(p["desc"], tmap), 160)
         chrome = (localize.localize_html(_prefix_links(header(slug), "../"), tmap),
                   localize.localize_html(_prefix_links(footer(), "../"), tmap))
         with open(os.path.join(ldir, slug), "w", encoding="utf-8") as f:
@@ -2869,8 +2996,11 @@ with open(os.path.join(OUT, "llms.txt"), "w", encoding="utf-8") as f:
 > {POSITIONING}
 
 Founded in Dublin by Trevor Twamley and Declan Bourke. Platform live since 2021.
-12,000+ verified athletes and creators, 280+ sports, 85+ countries. Offices: Dublin (HQ) and Indianapolis.
-Pricing: brand subscriptions are a single flat rate in every market - 700 (USD/EUR/GBP) per quarter or 1,799 (USD/EUR/GBP) per year - with a transparent 14–18% platform commission on deals, plus custom full-service campaign management. Athletes join free. (Regional market-based pricing returns soon.) Agent Partner subscriptions for sports agencies (three roster tiers, 20–40% commission share-back) launching soon. Marketing/creative agencies run client campaigns on standard brand subscriptions.
+12,000+ verified elite athletes, 280+ sports, 120+ countries. Offices: Dublin (HQ), Indianapolis and Hilton (KZN, South Africa).
+Pricing: brand subscriptions are a single flat rate in every market - 700 (USD/EUR/GBP) per quarter or 1,799 (USD/EUR/GBP) per year - with a transparent 14–18% platform commission deducted from the athlete's deal payment, plus custom full-service campaign management. Athletes join free. Agent Partner subscriptions for sports agencies (three roster tiers, 20–40% commission share-back) launching soon. Marketing/creative agencies run client campaigns on standard brand subscriptions.
+
+## Regional editions (English)
+- [USA]({BASE}/us), [UK]({BASE}/uk), [Ireland]({BASE}/ie), [South Africa]({BASE}/za): the home, brands, athletes, pricing and sports-agency pages with that market's proof points, campaigns and currency. The unprefixed English site is the global edition.
 
 ## Key pages
 - [Brand Hub / entity facts]({BASE}/about): canonical company facts and founder profiles
@@ -2903,8 +3033,8 @@ _bchrome = (_prefix_links(header("blog/index.html"), "../"), _prefix_links(foote
 for p in POSTS:
     with open(os.path.join(OUT, "blog", p["slug"] + ".html"), "w", encoding="utf-8") as f:
         f.write(page(f"blog/{p['slug']}.html",
-                     (p["title"] + " | Sport Endorse Blog")[:75],
-                     p["desc"][:160], post_body(p, POSTS),
+                     seo_title(p["title"], " | Sport Endorse Blog"),
+                     seo_desc(p["desc"]), post_body(p, POSTS),
                      jsonld=[post_ld(p)], prefix="../", chrome=_bchrome, og_image=p.get("image")))
     print("built", f"blog/{p['slug']}.html")
 with open(os.path.join(OUT, "blog", "index.html"), "w", encoding="utf-8") as f:
@@ -2939,8 +3069,8 @@ for _s in STORIES:
     # An editor-supplied meta title/description is used verbatim; otherwise derive from title/blurb.
     with open(os.path.join(OUT, "success-stories", _s["id"] + ".html"), "w", encoding="utf-8") as f:
         f.write(page(f"success-stories/{_s['id']}.html",
-                     _s.get("meta_title") or (_s["title"] + " | Sport Endorse")[:70],
-                     _s.get("meta_desc") or (_s.get("blurb", "") or _s["title"])[:158],
+                     _s.get("meta_title") or seo_title(_s["title"], " | Sport Endorse"),
+                     _s.get("meta_desc") or seo_desc(_s.get("blurb", "") or _s["title"]),
                      story_page(_s), jsonld=story_ld(_s), active="success-stories.html",
                      prefix="../", chrome=_sschrome))
 print("built", len(STORIES), "success-stories/ detail pages")
@@ -2949,8 +3079,10 @@ print("built", len(STORIES), "success-stories/ detail pages")
 def sm_entry(slug, lang):
     langs = LOC_AVAIL.get(slug, set())
     alts = ""
-    if langs:
+    if langs or slug in EDITION_SLUGS:
         alts = f'<xhtml:link rel="alternate" hreflang="en" href="{canon(slug)}"/>'
+        alts += "".join(f'<xhtml:link rel="alternate" hreflang="{h}" href="{u}"/>'
+                        for h, u in edition_alternates(slug))
         alts += "".join(f'<xhtml:link rel="alternate" hreflang="{l}" href="{canon(slug, l)}"/>'
                         for l in LOCALES if l in langs)
         alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{canon(slug)}"/>'
@@ -2958,6 +3090,7 @@ def sm_entry(slug, lang):
 
 urls = "".join(sm_entry(s, "en") for s in PAGES)
 urls += "".join(sm_entry(s, l) for s in LOC_AVAIL for l in LOCALES if l in LOC_AVAIL.get(s, set()))
+urls += "".join(sm_entry(s, cc) for s in EDITION_SLUGS if s in PAGES for cc in EDITIONS)
 urls += sm_entry("blog/index.html", "en")
 urls += "".join(sm_entry(f"blog/{p['slug']}.html", "en") for p in POSTS)
 urls += "".join(sm_entry(hp["path"], "en") for hp in HELP_PAGES)
@@ -2970,6 +3103,65 @@ print("built sitemap.xml")
 _loc_count = len(LOCALES) * len(LOCALIZED_SLUGS) + sum(len(LOC_AVAIL.get(s, set()) & set(LOCALES)) for s in TEXT_LOCALIZED_SLUGS)
 
 
+
+# ---- Root-absolute links in language / edition folders -----------------------
+# A folder's home page is served at /es or /uk (no trailing slash), where a
+# relative href="brands.html" would resolve to the ENGLISH /brands.html.
+# Rewriting to root-absolute paths (/es/brands.html, /about.html) makes every
+# link correct whatever URL form the page is reached by.
+import glob as _glob
+_rel_re = _re.compile(r'((?:href|src)=")(?!(?:[a-z]+:|//|/|#))([^"]*)(")')
+for _folder in tuple(LOCALES) + tuple(EDITIONS):
+    for _f in _glob.glob(os.path.join(OUT, _folder, "*.html")):
+        _h = open(_f, encoding="utf-8").read()
+        def _abs(m, _folder=_folder):
+            u = m.group(2)
+            if u.startswith("../"):
+                u = "/" + u[3:]
+            else:
+                # a page that isn't built in this folder (e.g. school-rugby in /de/)
+                # falls back to the English page rather than a 404
+                target = u.split("#")[0].split("?")[0]
+                exists = (not target) or os.path.exists(os.path.join(OUT, _folder, target))
+                u = f"/{_folder}/{u}" if exists else f"/{u}"
+            return m.group(1) + u + m.group(3)
+        _new = _rel_re.sub(_abs, _h)
+        if _new != _h:
+            open(_f, "w", encoding="utf-8").write(_new)
+
+# ---- Internal links point at canonical (clean) URLs ---------------------------
+# Canonicals are extension-less (/campaign-measurement); vercel.json cleanUrls
+# 308-redirects /campaign-measurement.html to it. Linking to the .html form
+# costs every click and crawl a redirect hop, so page links are rewritten to the
+# canonical form: brands.html -> /brands, es/index.html -> /es, index.html -> /.
+# (Local preview therefore needs a server with clean-URL support, e.g.
+# `npx serve` - see README.)
+import posixpath as _pp
+_href_re = _re.compile(r'(href=")([^"#?]+\.html)((?:[#?][^"]*)?")')
+def _clean_href(page_rel, m):
+    u = m.group(2)
+    if _re.match(r"[a-z][a-z0-9+.-]*:|//", u):
+        return m.group(0)                      # external / mailto / tel
+    if not u.startswith("/"):
+        u = "/" + _pp.normpath(_pp.join(_pp.dirname(page_rel), u)).lstrip("./")
+    u = u[:-5]                                 # drop .html
+    if u == "/index":
+        u = "/"
+    elif u.endswith("/index"):
+        u = u[:-6]
+    return m.group(1) + u + m.group(3)
+_cleaned = 0
+for _f in _glob.glob(os.path.join(OUT, "**", "*.html"), recursive=True):
+    _rel = os.path.relpath(_f, OUT).replace(os.sep, "/")
+    if _rel.startswith(("admin/", "content/", "node_modules/")) or _rel in ("toolkit.html", "toolkit-unlocked.html", "sport-endorse-roi-calculator.html") \
+            or _rel.startswith(("survey/", "sportendorse/")):
+        continue
+    _h = open(_f, encoding="utf-8").read()
+    _new = _href_re.sub(lambda m, r=_rel: _clean_href(r, m), _h)
+    if _new != _h:
+        open(_f, "w", encoding="utf-8").write(_new)
+        _cleaned += 1
+print("Clean internal links on", _cleaned, "pages")
 
 # ---- Cache-busting: stamp CSS/JS asset references with a content hash ----
 # Unversioned asset URLs let a browser pair a cached old stylesheet with a new

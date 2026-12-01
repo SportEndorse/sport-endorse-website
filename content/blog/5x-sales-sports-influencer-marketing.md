@@ -15,7 +15,7 @@ For brands aspiring to extend their reach and break into international markets, 
 
 **“Sports influencers command a worldwide following, with over 50% of their followers residing outside the United States. So if you want to take your brand to a global level, sports influencers are the best options.**” – Influencer Marketing Hub
 
-Now, let’s dive into some of the remarkable success stories of our partners who have harnessed the power of sports influencer marketing to transform their brands identity.
+Now, let’s dive into some of the remarkable success stories of our partners who have harnessed the power of sports influencer marketing to transform their brand's identity.
 
 ## 1) Donegal Catch X Conor O’Keefe
 

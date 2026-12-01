@@ -2,7 +2,7 @@
 title: "How much does athlete marketing cost in 2026?"
 date: "2026-07-03"
 author: "Declan Bourke"
-description: "A transparent breakdown of what brands actually pay: platform subscriptions from €999 a year, a 14–18% deal commission, and what drives individual athlete fees."
+description: "A transparent breakdown of what brands actually pay: a flat platform subscription of €1,799 a year (or €700 a quarter), the athlete fee, and how the 14–18% commission works."
 category: "Pricing & ROI"
 draft: false
 ---
@@ -12,11 +12,11 @@ Ask an agency what athlete marketing costs and you'll get "it depends" followed 
 
 Athlete marketing spend breaks into three parts, and confusing them is where most budgeting mistakes start.
 
-**1. Access.** How you find and contract athletes. Through a traditional agency this cost is opaque - retainers plus mark-ups baked into athlete fees. On a platform it's explicit: Sport Endorse brand subscriptions are market-based, from €999/£999 per year (or $3,000 for US brands), rising to €1,800/£1,200/$6,000 per year for your domestic athlete market, with quarterly options from €360. Each athlete market is subscribed separately, so a brand campaigning only in Ireland pays for Europe, not the world.
+**1. Access.** How you find and contract athletes. Through a traditional agency this cost is opaque - retainers plus mark-ups baked into athlete fees. On a platform it's explicit: Sport Endorse brand subscriptions are a flat rate - €700 / £700 / USD 700 per quarter or €1,799 / £1,799 / USD 1,799 per year - the same in every market.
 
-**2. Deal commission.** Marketplaces take a cut of each deal. The US norm runs up to 30%. Sport Endorse charges a transparent 14–18% depending on deal value, agreed openly at deal time - and unlike agency mark-ups, everyone can see it.
+**2. Deal commission.** Marketplaces take a cut of each deal. The US norm runs up to 30%. On Sport Endorse the commission is a transparent 14–18% depending on deal value, and it is deducted from the athlete's deal payment rather than added to the brand's bill - so the fee you agree is the fee you pay (plus payment processing). Unlike agency mark-ups, everyone can see it.
 
-**3. Athlete fees.** The fee the athlete actually receives, agreed deal by deal. This is the layer with real variance, and it's driven by five factors: audience size, engagement rate, sport and market, deliverable scope (a single post versus a season-long ambassadorship), and usage rights - the more content reuse and exclusivity you want, the more you pay.
+**3. Athlete fees.** The deal fee, agreed deal by deal (the athlete receives it net of the platform commission). This is the layer with real variance, and it's driven by five factors: audience size, engagement rate, sport and market, deliverable scope (a single post versus a season-long ambassadorship), and usage rights - the more content reuse and exclusivity you want, the more you pay.
 
 ## What that means in practice
 
@@ -28,4 +28,4 @@ Three patterns we see repeatedly: paying for follower counts instead of engageme
 
 ## The honest summary
 
-For a European brand: from about €83 a month for cross-border platform access, €150 a month for your domestic market on an annual plan, a 14–18% commission on deals, plus athlete fees you agree transparently per deal. Compare that with what a single agency-brokered campaign costs - and, more importantly, with knowing exactly where every euro went.
+For a European brand: €150 a month on an annual plan (€1,799 a year), plus athlete fees you agree transparently per deal - the 14–18% commission comes out of the athlete's fee, not on top of it - and you know exactly where every euro went.

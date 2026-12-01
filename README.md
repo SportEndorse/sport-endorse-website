@@ -33,6 +33,52 @@ A fully server-rendered, AEO-first rebuild of sportendorse.com. Every word of co
 - Currency symbols swap automatically (`$`/`£`/`€`) via `data-currency` spans.
 - **Production upgrade:** for true IP-based geotargeting, map Cloudflare's `CF-IPCountry` header to a region code at the edge (Cloudflare Worker / Netlify Edge Function) and set `data-region` on `<html>` server-side. The client script already respects a pre-set region. Never serve *different content per IP on the same URL* to Googlebot vs users (cloaking risk) - this show/hide approach is the safe pattern.
 
+## Regional English editions (/us/ /uk/ /ie/ /za/) - added 30 Nov 2026
+
+Google crawls mostly from US IP addresses, so a page that swaps its regional
+content in the browser only ever gets indexed in one flavour. The regional
+editions give each English market its own crawlable URL:
+
+| URL | Market | hreflang |
+|---|---|---|
+| `/` | Global English (and fallback) | `en`, `x-default` |
+| `/us` | USA | `en-US` |
+| `/uk` | UK | `en-GB` |
+| `/ie` | Ireland | `en-IE` |
+| `/za` | South Africa | `en-ZA` |
+| `/es` `/fr` `/de` `/it` `/nl` | Language builds (unchanged) | `es` `fr` `de` `it` `nl` |
+
+- **Which pages:** `EDITION_SLUGS` in `geo_editions.py` - currently home, brands,
+  athletes, subscription and sports-agencies (the pages with real regional
+  differences). Add a slug only once it has genuine market-specific content;
+  near-identical country copies get folded together by Google.
+- **How:** `build.py` renders the English page into `/xx/` and
+  `geo_editions.resolve_geo()` resolves the `data-geo` blocks at build time:
+  the market's blocks are made visible, every other region's block is removed
+  from the HTML. `<html lang="en-GB" data-edition="uk">`, `og:locale`,
+  canonical and the full hreflang cluster are set per edition, on every
+  version (root, editions and language builds) and in `sitemap.xml`.
+- **Regional proof:** the IE and UK editions of home and brands get a
+  "Campaigns delivered in ..." section built from `content/stories.json`
+  (stories tagged with that region). US and ZA have no region-tagged stories
+  yet, so they don't get the section until some are added.
+- **Picker:** the header select now has *EN · Global / US / UK / IE / ZA* plus
+  the languages. Choosing an edition goes to that page's edition (or, for a
+  page without one, stays on the global page and remembers the region).
+- **Suggestion, never redirect:** on a global English page that has an
+  edition, visitors whose detected region (edge `se-geo` cookie, then browser
+  hints) is US/UK/IE/ZA get a dismissible "View the UK site" bar. Nobody is
+  auto-redirected, which keeps Googlebot and shared links on the URL asked for.
+- **URLs:** folder home pages canonicalise to `/es`, `/uk` (no trailing slash)
+  to match `trailingSlash: false` in `vercel.json` - `/uk/` 308-redirects to
+  `/uk`, and hreflang must point at the 200 URL. Pages inside language and
+  edition folders use root-absolute links (`/uk/brands.html`, `/about.html`)
+  so they also work when the folder home is reached as `/uk`.
+- **Australia** (`/au`) is deliberately not built yet - no Australian roster,
+  pricing or contact exists. Add `"au": ("au", "en-AU", "en_AU", "Australia")`
+  to `EDITIONS` (plus `AU: 'au'` in `middleware.js` and `au` region content)
+  when it does.
+
 ## Languages (EN + full ES / FR / DE / IT builds)
 
 The site now ships **full native-language static builds** at `/es/`, `/fr/`, `/de/`, `/it/` - the "properly" option from the AEO plan, not client-side translation:
@@ -148,4 +194,11 @@ To connect the form, set these in `content/settings.json` (from your HubSpot emb
 
 ## Local preview
 
-Open `index.html` directly, or run `python3 -m http.server` in this folder and browse to http://localhost:8000.
+Don't open the .html files directly (double-click / `file://`): links and assets are root-based (`/brands`, `/assets/...`), so pages lose their styling and links go nowhere. Instead run:
+
+```
+python3 build.py      # if you changed anything
+python3 preview.py    # opens http://localhost:8000
+```
+
+`preview.py` needs nothing but Python 3.9+ and behaves like the live site (clean URLs, no trailing slash).

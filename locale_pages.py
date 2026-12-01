@@ -15,6 +15,13 @@ ANDROID = "https://play.google.com/store/apps/details?id=com.sportendorse.app"
 NAV_SLUGS = ["brands.html", "talent.html", "athletes.html", "subscription.html", "faqs.html", "about.html"]
 
 
+from geo_editions import EDITIONS
+LANG_OPTIONS = ('<optgroup label="English"><option value="en">EN \u00b7 Global</option>'
+                + "".join(f'<option value="{cc}">EN \u00b7 {cc.upper()}</option>' for cc in EDITIONS)
+                + '</optgroup><optgroup label="Languages"><option value="es">ES</option><option value="de">DE</option>'
+                '<option value="fr">FR</option><option value="it">IT</option><option value="nl">NL</option></optgroup>')
+
+
 def header(active, t):
     items = "".join(
         f'<li><a href="{s}"{" aria-current=\"page\"" if s == active else ""}>{t["nav"][s]}</a></li>'
@@ -25,8 +32,7 @@ def header(active, t):
   <ul id="mainnav">{items}</ul>
   <div class="push">
     <select class="chip" data-lang-picker aria-label="{t['lang_label']}">
-      <option value="en">EN</option><option value="es">ES</option><option value="de">DE</option>
-      <option value="fr">FR</option><option value="it">IT</option><option value="nl">NL</option>
+      {LANG_OPTIONS}
     </select>
     <a class="btn ghost sm" href="https://platform.sportendorse.com/login">{t['login']}</a>
     <a class="btn gold sm" href="{CAL}">{t['cta_demo']}</a>
@@ -83,13 +89,14 @@ def footer(t, e):
     <span><a href="https://www.sportendorse.com/privacy-center">{t['ft_privacy']}</a> &middot; <a href="/terms-and-conditions">{t['ft_terms']}</a></span>
   </div>
 </div></footer>
+<script src="../assets/i18n-avail.js"></script>
 <script src="../assets/site.js" defer></script>\n<script src="../assets/motion.js" defer></script>"""
 
 
 def ticker(t):
     items = (f"<span>{t['tk_founded']} <b>{t['tk_city_founded']}</b></span>"
              f"<span><b>12,000+</b> {t['tk_athletes']}</span>"
-             f"<span><b>280+</b> {t['tk_sports']}</span><span><b>85+</b> {t['tk_countries']}</span>"
+             f"<span><b>280+</b> {t['tk_sports']}</span><span><b>120+</b> {t['tk_countries']}</span>"
              f"<span>{t['tk_live']} <b>2021</b></span>"
              f"<span>{t['tk_trusted']} <b>Puma · WHOOP · PwC · Kellogg's</b></span>"
              f"<span>{t['tk_offices']} <b>{t['tk_city_offices']}</b></span>")
@@ -433,7 +440,7 @@ def build(lang, sh):
             i = _ath.index(a)
             a = {**a, "bio": t["ath_bios"][i], "tags": t["ath_tags"][i]}
         return sh["profile_card"](a, badge=t["ath_badge"], prefix="../")
-    profiles = sh["geo_profile_grids"](_render, labels=t.get("ath_geo_labels"),
+    profiles = sh["geo_profile_grids"](_render, labels=t.get("ath_geo_labels"), lang=lang,
                                        custom=sh.get("ATHLETES_CUSTOM"))
     body = f"""
 <section class="hero"><div class="wrap">

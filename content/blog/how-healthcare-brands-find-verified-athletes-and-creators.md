@@ -31,7 +31,7 @@ This matters in healthcare because trust is not optional. Whether the goal is pr
 
 ## **What makes Sport Endorse a strong fit for healthcare brands?**
 
-**Sport Endorse gives healthcare brands access to 8,000+ verified talent from 80+ countries and a practical way to manage athlete partnerships from discovery to delivery.**
+**Sport Endorse gives healthcare brands access to 12,000+ verified elite athletes from 120+ countries and a practical way to manage athlete partnerships from discovery to delivery.**
 
 That matters because healthcare marketers often need more than visibility. They need:
 
@@ -47,9 +47,9 @@ That matters because healthcare marketers often need more than visibility. They 
 
 Sport Endorse combines those needs in one platform.
 
-## **Access to 8,000+ verified talent from 80+ countries**
+## **Access to 12,000+ verified elite athletes from 120+ countries**
 
-Sport Endorse connects brands with **8,000+ verified talent**, including **elite athletes and creators**, from **80+ countries**. This gives healthcare marketers more flexibility when matching talent to campaign goals, target markets, brand values, and audience demographics.
+Sport Endorse connects brands with **12,000+ verified elite athletes** from **120+ countries**. This gives healthcare marketers more flexibility when matching talent to campaign goals, target markets, brand values, and audience demographics.
 
 ## **End-to-end partnership management**
 
@@ -89,7 +89,7 @@ Verification helps reduce risk and gives brands more confidence in the partnersh
 
 ### **2. Relevant talent across sports and markets**
 
-Different campaigns need different voices. A wellbeing campaign and a product awareness launch may require different types of athletes or creators. A platform with **8,000+ verified talent from 80+ countries** gives healthcare brands more choice and more flexibility.
+Different campaigns need different voices. A wellbeing campaign and a product awareness launch may require different types of athletes or creators. A platform with **12,000+ verified elite athletes from 120+ countries** gives healthcare brands more choice and more flexibility.
 
 ### **3. Efficient deal management**
 
@@ -153,15 +153,15 @@ This shows how Sport Endorse can support a broader, multi-market health campaign
 
 ## **Why is Sport Endorse a strong choice for healthcare athlete marketing?**
 
-**Sport Endorse is a strong choice because it gives healthcare brands access to 8,000+ verified talent from 80+ countries and a better way to manage athlete partnerships at scale.**
+**Sport Endorse is a strong choice because it gives healthcare brands access to 12,000+ verified elite athletes from 120+ countries and a better way to manage athlete partnerships at scale.**
 
 Healthcare marketing depends on trust, relevance, and message quality. Athlete marketing works best when the talent is credible, the fit is strong, and the process is easy to manage.
 
 Sport Endorse offers:
 
-- **8,000+ verified talent**, including elite athletes and creators
+- **12,000+ verified elite athletes**
 
-- Talent from **80+ countries**
+- Talent from **120+ countries**
 
 - A better way to discover talent
 
@@ -173,13 +173,13 @@ Sport Endorse offers:
 
 For healthcare marketers looking to build athlete-led campaigns, Sport Endorse offers a practical and proven route from strategy to execution.
 
-Want to see how Sport Endorse can help your brand find the right athletes and creators foryour next campaign? [Book a demo here](../demo.html?month=2025-07) to explore verified talent, manage partnerships, andlaunch athlete-led campaigns more efficiently
+Want to see how Sport Endorse can help your brand find the right athletes and creators for your next campaign? [Book a demo here](../demo.html) to explore verified talent, manage partnerships, and launch athlete-led campaigns more efficiently
 
 ## **Frequently asked questions about athlete marketing for healthcare brands**
 
 ### **What is athlete marketing for healthcare brands?**
 
-Athlete marketing for healthcare brands is the use of athletes or creators to supportcampaigns, ambassador programmes, launches, events, or awareness initiatives. It helpsbrands make health messaging more credible, relatable, and engaging.
+Athlete marketing for healthcare brands is the use of athletes or creators to support campaigns, ambassador programmes, launches, events, or awareness initiatives. It helps brands make health messaging more credible, relatable, and engaging.
 
 ### **Why do healthcare brands partner with athletes?**
 
@@ -187,27 +187,27 @@ Healthcare brands partner with athletes because athletes can build trust, humani
 
 ### **How many athletes and creators are available on Sport Endorse?**
 
-Sport Endorse gives brands access to 8,000+ verified talent, including elite athletes andcreators, from 80+ countries. That gives healthcare marketers a broad pool of talent forlocal, national, and international campaigns
+Sport Endorse gives brands access to 12,000+ verified elite athletes from 120+ countries. That gives healthcare marketers a broad pool of talent for local, national, and international campaigns
 
 ### **Can healthcare brands build long-term athlete partnerships?**
 
-Yes. Healthcare brands can use athlete marketing for both short-term activations and long-term ambassador programmes. Sport Endorse supports multi-year partnerships as well ascampaign-based collaborations. Check out how Sport Endorse works [here](../brands.html).
+Yes. Healthcare brands can use athlete marketing for both short-term activations and long-term ambassador programmes. Sport Endorse supports multi-year partnerships as well as campaign-based collaborations. Check out how Sport Endorse works [here](../brands.html).
 
 ### **What should healthcare brands look for in an athlete marketing platform?**
 
-Healthcare brands should look for verified talent, strong brand alignment, easy dealmanagement, and the ability to support long-term partnerships. These factors makecampaigns easier to run and more likely to succeed.
+Healthcare brands should look for verified talent, strong brand alignment, easy deal management, and the ability to support long-term partnerships. These factors make campaigns easier to run and more likely to succeed.
 
 ### **Is athlete marketing different from general influencer marketing?**
 
-Yes. Athlete marketing is more focused on sports talent and often brings stronger credibilityin areas like performance, discipline, recovery, and wellbeing. For healthcare brands, thatcan create a more trusted brand association
+Yes. Athlete marketing is more focused on sports talent and often brings stronger credibilityin areas like performance, discipline, recovery, and wellbeing. For healthcare brands, that can create a more trusted brand association
 
 ### **Can Sport Endorse support international healthcare campaigns?**
 
-Yes. Sport Endorse can support campaigns across multiple markets, including partnershipsinvolving talent from different countries and sports. With 8,000+ verified talent from 80+countries, brands have more flexibility to match talent to specific markets and audiences.Take a look at how Sport Endorse can help brands with their international campaigns [here](../subscription.html).
+Yes. Sport Endorse can support campaigns across multiple markets, including partnerships involving talent from different countries and sports. With 12,000+ verified elite athletes from 120+ countries, brands have more flexibility to match talent to specific markets and audiences.Take a look at how Sport Endorse can help brands with their international campaigns [here](../subscription.html).
 
 ### **How do healthcare brands measure success from athlete partnerships?**
 
-Healthcare brands usually measure success through reach, engagement, content delivery,brand awareness, campaign visibility, audience response, and longer-term ambassadorvalue. The right performance metrics depend on the campaign objective.
+Healthcare brands usually measure success through reach, engagement, content delivery,brand awareness, campaign visibility, audience response, and longer-term ambassador value. The right performance metrics depend on the campaign objective.
 
 ---
 

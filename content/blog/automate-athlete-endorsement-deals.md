@@ -39,7 +39,7 @@ Sport Endorse gives brands one platform to manage the operational side of athlet
 
 Marketing teams can use Sport Endorse to:
 
-- Access **8,000+ verified athletes and creators** from **80+ countries**
+- Access **12,000+ verified elite athletes** from **120+ countries**
 
 - Discover talent that aligns with audience, market, and campaign goals
 
@@ -83,9 +83,9 @@ A platform should simplify execution, not add another system for the team to man
 
 Sport Endorse suits athlete marketing campaigns because it combines talent access with the workflow structure brands need to run partnerships efficiently.
 
-Brands are not just looking for athletes. They need a practical way to find the right talent, manage deal flow, stay organised internally, and keep campaigns moving. Sport Endorse supports that with **8,000+ verified athletes and creators**, **80+ countries of talent coverage**, and a centralised workflow that helps teams operate with more speed and control.
+Brands are not just looking for athletes. They need a practical way to find the right talent, manage deal flow, stay organised internally, and keep campaigns moving. Sport Endorse supports that with **12,000+ verified elite athletes**, **120+ countries of talent coverage**, and a centralised workflow that helps teams operate with more speed and control.
 
-The international reach matters because it expands choice, but it works best here as part of the broader campaign value rather than as a standalone point.
+International reach matters because it widens your choice of athletes - but it is one part of the campaign's value, not the whole story.
 
 ## **How should brands measure athlete endorsement campaign success?**
 

@@ -17,9 +17,9 @@ For brand and marketing leaders, that creates delays at the point where campaign
 
 ## **How does Sport Endorse help brands source athletes faster?**
 
-**Sport Endorse** gives brands access to **8,000+ verified talent across 80+ countries**, helping teams identify suitable athletes without starting from scratch. Instead of relying on disconnected outreach and back-and-forth admin, brands can manage sourcing, communication, confirmation, payment, and campaign delivery in one platform.
+**Sport Endorse** gives brands access to **12,000+ verified elite athletes across 120+ countries**, helping teams identify suitable athletes without starting from scratch. Instead of relying on disconnected outreach and back-and-forth admin, brands can manage sourcing, communication, confirmation, payment, and campaign delivery in one platform.
 
-This matters because faster sourcing is not only about finding names quickly. It is about reducing friction throughout the process. When discovery, opportunity creation, athlete communication, and delivery management happen in one workflow, teams can move from idea to live partnership campaign with far less delay. Discover how **Sport Endorse** enables marketing leaders to transition from initial talent discovery to final campaign execution within a single, unified workflow on a [quick demo](../demo.html?month=2025-07).
+This matters because faster sourcing is not only about finding names quickly. It is about reducing friction throughout the process. When discovery, opportunity creation, athlete communication, and delivery management happen in one workflow, teams can move from idea to live partnership campaign with far less delay. Discover how **Sport Endorse** enables marketing leaders to transition from initial talent discovery to final campaign execution within a single, unified workflow on a [quick demo](../demo.html).
 
 ## **What makes sourcing through Sport Endorse more efficient?**
 
@@ -43,15 +43,15 @@ Together, these features help reduce the delays that often happen when sourcing 
 
 Brands can see how quickly **Sport Endorse** helps source athletes for campaigns by following a straightforward five-step onboarding process:
 
-- **Create an account****** Set up your brand profile and subscription details.
+- **Create an account:** Set up your brand profile and subscription details.
 
-- **Create an opportunity****** Add campaign basics such as budget, dates, and partnership type.
+- **Create an opportunity:** Add campaign basics such as budget, dates, and partnership type.
 
-- **Define the brief and targeting****** Include campaign context, deliverables, requirements, and relevant targeting filters.
+- **Define the brief and targeting:** Include campaign context, deliverables, requirements, and relevant targeting filters.
 
-- **Review and manage athletes****** Assess applicants, message athletes directly, and confirm the right fit.
+- **Review and manage athletes:** Assess applicants, message athletes directly, and confirm the right fit.
 
-- **Launch and manage campaign delivery****** Finalise the partnership, handle payment securely, and keep delivery aligned.
+- **Launch and manage campaign delivery:** Finalise the partnership, handle payment securely, and keep delivery aligned.
 
 This step-by-step structure helps teams move quickly because each stage is designed to keep sourcing focused and actionable, rather than open-ended or admin-heavy.
 
@@ -123,4 +123,4 @@ Authentic athlete partnerships are more likely to feel credible to audiences, al
 
 ---
 
-**Need to move faster on athlete partnerships?** Sport Endorse gives brand and marketing teams verified talent across 280+ sports and 85+ countries, with contracts and payments handled in one place. [Book a demo](../demo.html) or see [how the platform compares](../compare-athlete-marketing-platforms.html).
+**Need to move faster on athlete partnerships?** Sport Endorse gives brand and marketing teams verified talent across 280+ sports and 120+ countries, with contracts and payments handled in one place. [Book a demo](../demo.html) or see [how the platform compares](../compare-athlete-marketing-platforms.html).

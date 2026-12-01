@@ -6,6 +6,8 @@ description: "International student-athletes face visa restrictions most NIL pro
 category: "NIL & Regulation"
 draft: false
 ---
+*None of this is legal advice - the details matter enormously case by case, so check any specific situation with your compliance office or an immigration lawyer.*
+
 NIL has transformed US college sport, but one group sits in a genuinely awkward position: international student-athletes. They make up a meaningful share of Division 1 rosters - and the rules that apply to them are different in ways that catch universities and brands out.
 
 ## The core problem
@@ -18,7 +20,7 @@ This isn't an NCAA rule; it's immigration law. Which is why it can't be solved b
 
 The approaches that work share a theme: structure and documentation. Deals executed while the athlete is physically outside the US (during vacation periods at home, for example) sit differently under immigration rules than work performed on US soil. Passive arrangements are treated differently from active services. And every serious programme routes international-athlete deals through compliance and, where needed, immigration counsel before anything is signed - not after.
 
-None of this is legal advice, and the details matter enormously case by case. The point is simpler: an international athlete should never be signing brand deals over Instagram DMs, because nobody in that conversation is checking any of the above.
+The point is simple: an international athlete should never be signing brand deals over Instagram DMs, because nobody in that conversation is checking any of the above.
 
 ## What this means for universities
 

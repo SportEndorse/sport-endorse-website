@@ -52,6 +52,18 @@ CATEGORIES = [
 
 # --- Articles ----------------------------------------------------------------
 # body = HTML string (site classes). Root-level links use ../ (help lives in /help/).
+def _seo_title(base, suffix="", limit=60):
+    base = " ".join(str(base).split())
+    if len(base + suffix) <= limit: return base + suffix
+    if len(base) <= limit: return base
+    return base[:limit + 1].rsplit(" ", 1)[0].rstrip(" -–—×|:,;&/(")
+
+def _seo_desc(text, limit=155):
+    text = " ".join(str(text).split())
+    if len(text) <= limit: return text
+    w = text[:limit]; end = max(w.rfind(". "), w.rfind("! "), w.rfind("? "))
+    return w[:end + 1] if end >= 80 else w[:limit - 1].rsplit(" ", 1)[0].rstrip(" -–—×|:,;&/(") + "…"
+
 def _p(*paras):
     return "".join(f"<p>{x}</p>" for x in paras)
 
@@ -64,9 +76,9 @@ ARTICLES = [
    keywords="what is sport endorse platform athlete marketing sponsorship overview",
    related=["how-it-works", "who-is-it-for", "do-athletes-pay"],
    body=_p(
-     "Sport Endorse connects two sides of the sponsorship market on one platform. Brands and businesses use it to discover, evaluate, contact and manage 12,000+ verified athletes and creators across 280+ sports in 85+ countries - for campaigns, brand ambassadorships, speaking engagements and content partnerships. Athletes, creators and their agents use it to be found by brands and to agree commercial deals.",
+     "Sport Endorse connects two sides of the sponsorship market on one platform. Brands and businesses use it to discover, evaluate, contact and manage 12,000+ verified elite athletes across 280+ sports in 120+ countries - for campaigns, brand ambassadorships, speaking engagements and content partnerships. Athletes, creators and their agents use it to be found by brands and to agree commercial deals.",
      "Instead of the manual outreach and opaque fees typical of agencies, everything happens in the platform: search and shortlisting, in-app messaging, agreed terms and usage rights, secure payment, and campaign reporting.",
-     "Commercially, brands pay a market-based subscription and a transparent 14–18% commission on deals - not the 30% cut common on other marketplaces. Athletes and creators join for free.")
+     "Commercially, brands pay a flat-rate subscription - the same price in every market - and a transparent 14–18% commission on deals is deducted from the athlete's deal payment - not the 30% cut common on other marketplaces. Athletes and creators join for free.")
    ),
 
  dict(slug="how-it-works", cat="getting-started", status="live",
@@ -96,12 +108,12 @@ ARTICLES = [
 
  dict(slug="do-athletes-pay", cat="getting-started", status="live",
    q="Do athletes and creators pay to join?",
-   lead="No. Athletes and creators join Sport Endorse for free - there's no cost to create a profile, get verified or be discovered by brands. Brands pay the subscription, and deals carry a platform commission.",
+   lead="No. Athletes and creators join Sport Endorse for free - there's no cost to create a profile, get verified or be discovered by brands. Brands pay the subscription. When an athlete completes a paid deal, a platform commission is deducted from the deal payment.",
    keywords="do athletes pay free cost join creators price",
    related=["join-as-athlete", "brand-subscriptions", "deal-commission"],
    body=_p(
      "Joining is free for athletes, creators and their agents. You can build a profile, get verified and become discoverable to brands at no cost.",
-     "The platform is funded on the brand side: brands pay a market-based subscription to access athlete markets, and a transparent 14–18% commission applies to deals. See <a href=\"deal-commission.html\">the commission on a deal</a> for how that works.")
+     "The platform is funded by a flat-rate brand subscription and a transparent 14–18% commission on deals, which is deducted from the deal payment before it's paid to the athlete - you see the amount before you accept. See <a href=\"deal-commission.html\">the commission on a deal</a> for how that works.")
    ),
 
  # ---------------- For Brands ----------------
@@ -151,12 +163,12 @@ ARTICLES = [
 
  dict(slug="agent-partner", cat="for-agencies", status="live",
    q="What is the Agent Partner Programme for sports agencies?",
-   lead="The Agent Partner Programme lets sports agencies and agents list and monetise a roster on Sport Endorse, with tiered roster subscriptions and a commission share-back on deals. It's rolling out - talk to the team to get set up.",
+   lead="The Agent Partner Programme lets sports agencies and agents list and monetise a roster on Sport Endorse, with tiered roster subscriptions and a 20–40% commission share-back on deals. It's launching soon - register your interest with the team.",
    keywords="agent partner programme sports agency roster commission share back tiers",
    related=["agencies-overview", "deal-commission", "contact-us"],
    body=(_p(
-     "The Agent Partner Programme is designed for agencies and agents who represent athletes. It provides roster subscriptions across tiers, so you can list the athletes you manage and bring brand deals to them through the platform, with a commission share-back on deals done.")
-     + "<p class=\"muted\" style=\"font-size:.9rem\">The Agent Partner Programme is rolling out. For current tiers, share-back terms and onboarding, <a href=\"contact-us.html\">contact the team</a> or see <a href=\"../sports-agencies.html\">For Sports Agencies</a>.</p>")
+     "The Agent Partner Programme is designed for agencies and agents who represent athletes. It provides roster subscriptions across tiers, so you can list the athletes you manage and bring brand deals to them through the platform, with a 20–40% share-back of the platform commission on deals done, depending on your tier.")
+     + "<p class=\"muted\" style=\"font-size:.9rem\">The Agent Partner Programme is launching soon. To register interest or ask about tiers, <a href=\"contact-us.html\">contact the team</a> or see <a href=\"../sports-agencies.html\">For Sports Agencies</a>.</p>")
    ),
 
  # ---------------- Universities ----------------
@@ -174,33 +186,35 @@ ARTICLES = [
  # ---------------- Payments & Billing ----------------
  dict(slug="brand-subscriptions", cat="payments-billing", status="live",
    q="How do brand subscriptions work?",
-   lead="Brand subscriptions are market-based: the price reflects your home market and the athlete markets you want to access. Each athlete market is subscribed separately, so you only pay for the markets you actually campaign in.",
-   keywords="brand subscription pricing market based how much cost plans",
+   lead="Brand subscriptions are a single flat rate, the same in every market: €700 / £700 / USD 700 per quarter or €1,799 / £1,799 / USD 1,799 per year, excluding VAT / sales tax.",
+   keywords="brand subscription pricing flat rate how much cost plans 700 1799",
    related=["quarterly-vs-annual", "deal-commission", "south-africa-billing", "vat-invoicing"],
    body=_p(
-     "Pricing is market-based rather than one-size-fits-all: the rate reflects your brand's home market and the athlete market you want to reach. Because each athlete market is subscribed separately, you only pay for the markets you campaign in.",
+     "Pricing is flat: every brand pays the same subscription, whatever its home market and whichever athletes it works with - €700 / £700 / USD 700 per quarter, or €1,799 / £1,799 / USD 1,799 per year. It's the same number in each currency.",
      "You can pay annually or quarterly - see <a href=\"quarterly-vs-annual.html\">quarterly vs annual billing</a>. Custom full-service packages are available, and athletes and creators join for free.",
-     "See live plans for your region on the <a href=\"../subscription.html\">pricing page</a>.")
+     "See the plans on the <a href=\"../subscription.html\">pricing page</a>.")
    ),
 
  dict(slug="deal-commission", cat="payments-billing", status="live",
    q="Is there a commission on deals?",
-   lead="Yes - a transparent 14–18% platform commission on deal value, depending on deal size (and 20% on deals we introduce that are completed off-platform). That's well below the 30% take-rates common on US marketplaces, with no hidden agency mark-ups on athlete fees.",
+   lead="Yes - a transparent 14–18% platform commission on deal value, depending on deal size (and 20% on deals we introduce that are completed off-platform). It is deducted from the athlete's deal payment, not added to the brand's cost. That's well below the 30% take-rates common on US marketplaces, with no hidden agency mark-ups on athlete fees.",
    keywords="commission deal fee percentage 14 18 30 take rate transparent",
    related=["brand-subscriptions", "do-athletes-pay", "south-africa-billing"],
    body=_p(
-     "Deals done through the platform carry a transparent commission of 14–18% on deal value, depending on the size of the deal. There are no hidden agency mark-ups on athlete fees.",
+     "Deals done through the platform carry a transparent commission based on the deal payment: <b>14%</b> on deals up to 500, <b>16%</b> on deals above 500 and up to 2,000, and <b>18%</b> on deals above 2,000 (in the deal's currency), as set out in clause 5.4 of our <a href=\"/terms-and-conditions.html\">terms and conditions</a>. The commission is deducted from the deal payment before it is settled to the athlete - brands pay the agreed fee (plus payment processing and any VAT / sales tax), not the fee plus commission. There are no hidden agency mark-ups on athlete fees.",
+     "<b>Example:</b> a brand posts a deal worth 450. The brand pays 450 (plus processing and any tax); the 14% commission (63) is deducted, and the athlete is paid 387.",
      "Deals that Sport Endorse introduces but that are completed off-platform carry a 20% commission. Gift-in-kind - product, kit or experiences rather than cash - carries no commission; the commission applies only to the cash deal value.",
-     "By comparison, the take-rates on many US athlete marketplaces are around 30%. The commission is the same whichever market you're in - including for South African brands billed in rand.")
+     "By comparison, the take-rates on many US athlete marketplaces are around 30%. The commission is the same whichever market you're in.",
+     "<b>When athletes get paid:</b> Sport Endorse settles the deal payment to the athlete, net of commission, within five business days of receiving cleared funds from the brand, provided the athlete's verification and payment details are complete (clause 5.10 of the terms).")
    ),
 
  dict(slug="quarterly-vs-annual", cat="payments-billing", status="live",
    q="Can we pay quarterly instead of annually?",
-   lead="Yes, every market has a quarterly option. Annual billing saves roughly a third versus four quarters, so it's the better value for always-on programmes; quarterly suits shorter or budget-cycle campaigns.",
+   lead="Yes, every plan has a quarterly option. Annual billing saves 36% versus four quarters, so it's the better value for always-on programmes; quarterly suits shorter or budget-cycle campaigns.",
    keywords="quarterly annual billing payment frequency save discount",
    related=["brand-subscriptions", "vat-invoicing", "support-included"],
    body=_p(
-     "You can pay annually or quarterly on every market. Annual billing is priced to save roughly a third compared with paying for four quarters, so it's the best value for always-on programmes.",
+     "You can pay annually or quarterly. Annual billing (€1,799 / £1,799 / USD 1,799) saves 36% compared with four quarters at 700, so it's the best value for always-on programmes.",
      "If budget cycles make annual difficult, quarterly keeps you flexible - and custom packages can be structured around your procurement process. <a href=\"contact-us.html\">Talk to us</a> if that helps.")
    ),
 
@@ -216,13 +230,12 @@ ARTICLES = [
 
  dict(slug="south-africa-billing", cat="payments-billing", status="live",
    q="How are South African brands billed?",
-   lead="South African brands are billed in South African rand (ZAR) from Ireland, with no VAT added. Home-market access is priced for South Africa; international markets are available at the standard global rate, in rand.",
+   lead="South African brands pay the same flat-rate subscription as every other market. They are invoiced from Ireland, with no VAT added.",
    keywords="south africa zar rand billing vat ireland pricing local international",
    related=["brand-subscriptions", "vat-invoicing", "deal-commission"],
    body=_p(
-     "For South African brands, subscriptions are billed in rand (ZAR) and invoiced from Ireland. Because the billing entity is in Ireland, no VAT is added to South African subscriptions.",
-     "Pricing is local for the home market and standard for international reach: access to South African athletes is priced for the South African market, while the USA, UK, Europe and Rest of World markets are available at the standard global rate expressed in rand. Each market is added separately.",
-     "As with every market, athlete deals carry the transparent 14–18% commission. See live rand pricing on the <a href=\"../subscription.html\">pricing page</a> (choose South Africa in the region selector).")
+     "South African brands are invoiced from Ireland. Because the billing entity is in Ireland, no VAT is added to South African subscriptions.",
+     "The subscription is the same flat rate as every other market - see the <a href=\"../subscription.html\">pricing page</a>. As everywhere, the transparent 14–18% commission is deducted from the athlete's deal payment.")
    ),
 
  dict(slug="support-included", cat="payments-billing", status="live",
@@ -321,7 +334,8 @@ def index_body(ctx):
     for c in CATEGORIES:
         n = len(_live(_arts_in(c["slug"])))
         count = f'<span class="hc-count">{n} article{"s" if n != 1 else ""}</span>' if n else ""
-        cards += (f'<a class="card hc-cat" href="{c["slug"]}.html">'
+        href = "contact-us.html" if c["slug"] == "contact" else f'{c["slug"]}.html'
+        cards += (f'<a class="card hc-cat" href="{href}">'
                   f'<span class="hc-icb">{_icon(c["icon"])}</span>'
                   f'<h3>{c["title"]}</h3><p>{c["blurb"]}</p>'
                   f'<span class="hc-more">Browse{count} <span aria-hidden="true">→</span></span></a>')
@@ -365,7 +379,7 @@ def category_body(ctx, c):
   <p class="lead" style="max-width:56ch">{c["blurb"]}</p>
 </div></section>
 <section class="light"><div class="wrap hc-narrow">
-  <div class="hc-list">{rows or '<p class="muted">Guides for this section are coming soon.</p>'}</div>
+  <div class="hc-list">{rows or '<p class="muted">Guides for this section are coming soon. In the meantime, <a href="contact-us.html">contact us</a> and the team will help.</p>'}</div>
   {coming}
   <p style="margin-top:26px"><a href="index.html">← All help topics</a></p>
 </div></section>
@@ -421,8 +435,8 @@ def pages(ctx):
     for a in _live(ARTICLES):
         b, ld = article_body(ctx, a)
         out.append(dict(path=f"help/{a['slug']}.html",
-                        title=f"{a['q']} | Sport Endorse Help"[:75],
-                        desc=a["lead"][:160],
+                        title=_seo_title(a['q'], " | Sport Endorse Help"),
+                        desc=_seo_desc(a["lead"]),
                         body=b, jsonld=ld))
     return out
 

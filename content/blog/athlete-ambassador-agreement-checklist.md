@@ -6,7 +6,9 @@ description: "Nine things every athlete ambassador agreement should nail down be
 category: "Athlete Marketing"
 draft: false
 ---
-After years of watching ambassador deals succeed and fail, a pattern is obvious: the deals that go wrong were almost always under-specified at signature. Here's the checklist we'd want every brand and athlete to work through before signing - nine clauses that prevent ninety percent of disputes.
+*This is not legal advice. Use this checklist to prepare for a conversation with your own legal adviser before signing any agreement.*
+
+After years of watching ambassador deals succeed and fail, a pattern is obvious: the deals that go wrong were almost always under-specified at signature. Here's the checklist we'd want every brand and athlete to work through before signing - nine clauses that prevent disputes.
 
 ## 1. Deliverables, counted
 
