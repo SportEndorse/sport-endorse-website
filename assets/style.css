@@ -567,3 +567,17 @@ html,body{overflow-x:clip}
   .rv,.wsplit .w{opacity:1!important;transform:none!important;transition:none!important}
   .logos.lg-marquee .lg-row{animation:none}
 }
+
+/* Press-release pages (/press/<slug>) */
+.release .keyfacts{margin:0 0 34px;padding:22px 26px;background:#fff;border:1px solid #DDE0D2;border-left:4px solid var(--gold);border-radius:0 var(--r) var(--r) 0}
+.release .keyfacts h2{margin:0 0 12px;font-size:1.2rem}
+.release .keyfacts ul{margin:0}
+.release .keyfacts li:last-child{margin-bottom:0}
+.release blockquote p+p{margin-top:12px}
+.release .release-source{font-size:.88rem;opacity:.8;margin-top:28px}
+
+/* Footer social links (bottom row) */
+.legal .social a{font-weight:600}
+
+/* Press card photo credit */
+.card .presscredit{margin:-8px 0 12px;font-size:.72rem;color:var(--muted);letter-spacing:.02em}

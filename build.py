@@ -310,6 +310,7 @@ def header(active):
   </div>
 </div></header>"""
 
+import locale_pages as _lp_social   # SOCIAL_LINKS / SOCIAL_HTML live there so every footer shares one list
 def footer():
     return f"""<footer class="site"><div class="wrap">
   <div class="cols">
@@ -353,6 +354,7 @@ def footer():
   </div>
   <div class="legal">
     <span>© 2026 Sport Endorse Limited. All rights reserved.</span>
+    {_lp_social.SOCIAL_HTML}
     <span><a href="https://www.sportendorse.com/privacy-center">Privacy Centre</a> &middot; <a href="/terms-and-conditions">Terms &amp; Conditions</a></span>
   </div>
 </div></footer>
@@ -406,7 +408,7 @@ GTM_BODY = (
     '<!-- End Google Tag Manager (noscript) -->'
 )
 
-def page(slug, title, desc, body, jsonld=None, active=None, lang="en", prefix="", chrome=None, og_image=None):
+def page(slug, title, desc, body, jsonld=None, active=None, lang="en", prefix="", chrome=None, og_image=None, og_title=None, og_desc=None, og_type="website"):
     """chrome: optional (header_html, footer_html) tuple for locale builds."""
     ld = "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (jsonld or []))
     head_html, foot_html = chrome if chrome else (header(active or slug), footer())
@@ -420,10 +422,10 @@ def page(slug, title, desc, body, jsonld=None, active=None, lang="en", prefix=""
 <meta name="description" content="{html.escape(desc)}">
 <link rel="canonical" href="{canon(slug, lang)}">
 {hreflang_links(slug)}
-<meta property="og:type" content="website">
+<meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="Sport Endorse">
-<meta property="og:title" content="{html.escape(title)}">
-<meta property="og:description" content="{html.escape(desc)}">
+<meta property="og:title" content="{html.escape(og_title or title)}">
+<meta property="og:description" content="{html.escape(og_desc or desc)}">
 <meta property="og:url" content="{canon(slug, lang)}">
 {f'<meta property="og:image" content="{html.escape(og_image)}"><meta name="twitter:image" content="{html.escape(og_image)}">' if og_image else ''}
 <meta property="og:locale" content="{EDITIONS[lang][2] if lang in EDITIONS else {'en':'en_IE','es':'es_ES','fr':'fr_FR','de':'de_DE','it':'it_IT','nl':'nl_NL'}[lang] }">
@@ -2764,15 +2766,22 @@ def press_card(it):
     e = lambda t: html.escape(str(t or ""))
     thumb = ""
     if it.get("image"):
-        img = f'<img src="{e(it["image"])}" alt="" loading="lazy" decoding="async">'
+        img = f'<img src="{e(it["image"])}" alt="{e(it.get("image_alt"))}" loading="lazy" decoding="async">'
         thumb = (f'<a class="presthumb" href="{e(it["url"])}" target="_blank" rel="noopener nofollow">{img}</a>' if it.get("url") else f'<span class="presthumb">{img}</span>')
     links = []
+    if it.get("page"):   # our own press-release page (content/press-releases.json): followed, same tab
+        if it.get("image"):
+            thumb = f'<a class="presthumb" href="{e(it["page"])}">{img}</a>'
+        links.append(f'<a class="presslink" href="{e(it["page"])}">{e(it.get("cta") or "Read the announcement")} &rarr;</a>')
     if it.get("url"):
         links.append(f'<a class="presslink" href="{e(it["url"])}" target="_blank" rel="noopener nofollow">{e(it.get("cta") or "Read")} &rarr;</a>')
+    if it.get("url2"):   # optional second outbound link
+        links.append(f'<a class="presslink" href="{e(it["url2"])}" target="_blank" rel="noopener nofollow">{e(it.get("cta2") or "Read more")} &rarr;</a>')
     if it.get("se"):
         links.append(f'<a class="presslink" href="{e(it["se"])}">See the campaign &rarr;</a>')
+    credit = (f'<p class="presscredit">Photo: {e(it["image_credit"])}</p>' if it.get("image") and it.get("image_credit") else "")
     linkhtml = f'<p class="presslinks">{" ".join(links)}</p>' if links else ""
-    return (f'<article class="card">{thumb}<span class="eyebrow">{e(it.get("outlet") or "Press")}</span>'
+    return (f'<article class="card">{thumb}{credit}<span class="eyebrow">{e(it.get("outlet") or "Press")}</span>'
             f'<h3>{e(it.get("title"))}</h3>'
             f'<p class="post-meta">{_pdate(it.get("date",""))}</p>'
             f'<p>{e(it.get("blurb"))}</p>{linkhtml}</article>')
@@ -2813,7 +2822,9 @@ def press_ld():
     items = []
     for n, it in enumerate(PRESS, 1):
         li = {"@type": "ListItem", "position": n, "name": it.get("title", "")}
-        if it.get("url"):
+        if it.get("page"):
+            li["url"] = canon(it["page"])
+        elif it.get("url"):
             li["url"] = it["url"]
         items.append(li)
     return [{"@context": "https://schema.org", "@type": "CollectionPage",
@@ -2821,6 +2832,101 @@ def press_ld():
              "description": "Press coverage, media appearances and recognition for Sport Endorse.",
              "url": canon("press.html")},
             {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": items}]
+
+# ---- Press releases (own article pages at /press/<slug>) ---------------------
+# content/press-releases.json holds each release: page settings, headline,
+# key facts, body (markdown), Q&A and end matter. Each one is built as
+# press/<slug>.html with NewsArticle JSON-LD and gets a card at the top of
+# "Company news" on the hub. The image is optional: if the file named in
+# "image" is not in the repo yet, the page and card are built without it.
+RELEASES = sorted((_load_json("content/press-releases.json") or {}).get("releases", []),
+                  key=lambda r: r.get("date", ""), reverse=True)
+
+def _rel_has_image(r):
+    return bool(r.get("image")) and os.path.exists(os.path.join(OUT, r["image"]))
+
+def _rel_inline(t):
+    """Inline markdown (*italic*, **bold**, links) for one-line fields."""
+    return _re.sub(r"^<p>|</p>$", "", md_to_html(t))
+
+def _rel_link(htm, phrase, url):
+    """Link the first plain-text mention of phrase (never inside a tag or an existing link)."""
+    if not url or not phrase:
+        return htm
+    href = url if _re.match(r"[a-z]+:|/", url) else "../" + url
+    parts = _re.split(r"(<a\b.*?</a>|<[^>]+>)", htm, flags=_re.S)
+    for n, part in enumerate(parts):
+        if part.startswith("<") or phrase not in part:
+            continue
+        parts[n] = part.replace(phrase, f'<a href="{html.escape(href)}">{phrase}</a>', 1)
+        break
+    return "".join(parts)
+
+def _rel_longdate(iso):
+    d = _dt2.date.fromisoformat(iso[:10])
+    return f"{d.day} {d.strftime('%B %Y')}"
+
+def release_body(r):
+    e = html.escape
+    body = md_to_html(r.get("body", "")).replace("</blockquote>\n<blockquote>", "")
+    for ln in r.get("links") or []:
+        body = _rel_link(body, ln.get("phrase", ""), ln.get("url", ""))
+    facts = "".join(f"<li><b>{e(k['label'])}:</b> {_rel_inline(k['text'])}</li>" for k in r.get("key_facts", []))
+    facts = (f'<aside class="keyfacts" aria-labelledby="keyfacts-h"><h2 id="keyfacts-h">Key facts</h2><ul>{facts}</ul></aside>'
+             if facts else "")
+    qa = "".join(f"<h3>{e(x['question'])}</h3>\n<p>{_rel_inline(x['answer'])}</p>\n" for x in r.get("qa", []))
+    qa = f'<h2 id="questions-and-answers">Questions and answers</h2>\n{qa}' if qa else ""
+    about = md_to_html(r.get("about", ""))
+    source = f'<p class="release-source">{_rel_inline(r["source"])}</p>' if r.get("source") else ""
+    cover = (f'<figure class="postcover"><img src="../{e(r["image"])}" alt="{e(r.get("image_alt", ""))}" loading="eager" decoding="async"></figure>'
+             if _rel_has_image(r) else "")
+    sub = f'<p class="lead" style="margin-top:14px">{e(r["subhead"])}</p>' if r.get("subhead") else ""
+    place = f'{e(r["dateline"])} &middot; ' if r.get("dateline") else ""
+    return f"""
+<section class="hero"><div class="wrap">
+  <p class="eyebrow">Press release &middot; Company news</p>
+  <h1>{e(r["headline"])}</h1>
+  {sub}
+  <div class="answer"><p>{e(r.get("standfirst", ""))}</p></div>
+  <p class="post-meta">{place}<time datetime="{e(r["date"])}">{_rel_longdate(r["date"])}</time></p>
+</div></section>
+{cover}
+<section class="light"><div class="wrap"><article class="prose release">
+{facts}
+{body}
+{qa}
+<hr>
+{about}
+{source}
+</article>
+<p style="margin-top:30px"><a href="../press.html#company-news">&larr; All press &amp; media</a></p>
+</div></section>
+<section class="light"><div class="wrap" style="text-align:center">
+  <h2>Work with elite American athletes</h2>
+  <p class="lead muted" style="margin:12px auto 24px;max-width:600px">Find, contract and pay verified athletes on one platform. A 15-minute demo shows how it works for your brand.</p>
+  <a class="btn gold" href="../demo.html">Book a Demo</a> <a class="btn ghost" href="../brands.html">For Brands</a>
+</div></section>
+"""
+
+def release_ld(r):
+    url = canon(f"press/{r['slug']}.html")
+    ld = {"@context": "https://schema.org", "@type": "NewsArticle",
+          "headline": r["headline"], "description": r.get("meta_description", ""),
+          "datePublished": r["date"], "dateModified": r.get("modified") or r["date"],
+          "author": {"@id": BASE + "/#organization"}, "publisher": {"@id": BASE + "/#organization"},
+          "mainEntityOfPage": url, "url": url, "inLanguage": "en"}
+    if r.get("dateline"):
+        ld["dateline"] = r["dateline"]
+    if _rel_has_image(r):
+        ld["image"] = f"{BASE}/{r['image']}"
+    return ld
+
+# A card for each release, newest first, ahead of the other Company news items.
+PRESS = [dict(slug=r["slug"], date=r["date"], section="Company news", outlet="Press release",
+              title=r["headline"], blurb=r.get("card_summary") or r.get("standfirst", ""),
+              page=f"press/{r['slug']}.html", cta=r.get("card_link_text") or "Read the announcement",
+              url="", se="", image=(r["image"] if _rel_has_image(r) else ""))
+         for r in RELEASES] + PRESS
 
 if PRESS:
     PAGES["press.html"] = dict(
@@ -3075,6 +3181,20 @@ for _s in STORIES:
                      prefix="../", chrome=_sschrome))
 print("built", len(STORIES), "success-stories/ detail pages")
 
+# ---- Press-release pages ----------------------------------------------------
+if RELEASES:
+    os.makedirs(os.path.join(OUT, "press"), exist_ok=True)
+    _prchrome = (_prefix_links(header("press.html"), "../"), _prefix_links(footer(), "../"))
+    for _r in RELEASES:
+        with open(os.path.join(OUT, "press", _r["slug"] + ".html"), "w", encoding="utf-8") as f:
+            f.write(page(f"press/{_r['slug']}.html", _r.get("title_tag") or seo_title(_r["headline"]),
+                         _r.get("meta_description") or seo_desc(_r.get("standfirst", "")),
+                         release_body(_r), jsonld=[release_ld(_r)], active="press.html",
+                         prefix="../", chrome=_prchrome, og_type="article",
+                         og_title=_r.get("social_title"), og_desc=_r.get("social_description"),
+                         og_image=(f"{BASE}/{_r['image']}" if _rel_has_image(_r) else None)))
+        print("built", f"press/{_r['slug']}.html", "" if _rel_has_image(_r) else "(no image yet: add " + str(_r.get("image")) + ")")
+
 # sitemap.xml - every language version listed, cross-annotated with hreflang
 def sm_entry(slug, lang):
     langs = LOC_AVAIL.get(slug, set())
@@ -3092,6 +3212,7 @@ urls = "".join(sm_entry(s, "en") for s in PAGES)
 urls += "".join(sm_entry(s, l) for s in LOC_AVAIL for l in LOCALES if l in LOC_AVAIL.get(s, set()))
 urls += "".join(sm_entry(s, cc) for s in EDITION_SLUGS if s in PAGES for cc in EDITIONS)
 urls += sm_entry("blog/index.html", "en")
+urls += "".join(sm_entry(f"press/{r['slug']}.html", "en") for r in RELEASES)
 urls += "".join(sm_entry(f"blog/{p['slug']}.html", "en") for p in POSTS)
 urls += "".join(sm_entry(hp["path"], "en") for hp in HELP_PAGES)
 urls += "".join(sm_entry(f"success-stories/{s['id']}.html", "en") for s in STORIES)

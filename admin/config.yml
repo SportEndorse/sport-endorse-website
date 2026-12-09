@@ -291,13 +291,64 @@ collections:
               - { label: "Publish date", name: "date", widget: "datetime", format: "YYYY-MM-DD", date_format: "YYYY-MM-DD", time_format: false }
               - { label: "Outlet", name: "outlet", widget: "string", hint: "e.g. Irish Independent, Newstalk, RTÉ, Virgin Media" }
               - { label: "One-sentence blurb", name: "blurb", widget: "text", hint: "Answer-first: lead with what happened / the outlet and the point." }
-              - { label: "Thumbnail image URL", name: "image", widget: "string", required: false, hint: "Full https:// URL to a card thumbnail. Optional." }
+              - { label: "Thumbnail image URL", name: "image", widget: "string", required: false, hint: "Full https:// URL, or a path in the repo such as images/press/photo.webp. Optional." }
               - { label: "Source link (external)", name: "url", widget: "string", required: false, hint: "Full https:// URL to the original coverage. Leave blank to show as a credibility mention with no outbound link." }
               - label: "Link label"
                 name: "cta"
                 widget: "select"
                 required: false
                 default: "Read"
-                options: ["Read", "Listen", "Watch", "View"]
+                options: ["Read", "Listen", "Watch", "View", "See the photos", "Read the summary"]
+              - { label: "Second link (external, optional)", name: "url2", widget: "string", required: false, hint: "A second outbound link shown after the first." }
+              - { label: "Second link label", name: "cta2", widget: "string", required: false, hint: "e.g. Read the summary" }
+              - { label: "Thumbnail alt text", name: "image_alt", widget: "string", required: false }
+              - { label: "Photo credit", name: "image_credit", widget: "string", required: false, hint: "Photographer's name; shown as 'Photo: name' under the thumbnail." }
               - { label: "Related success story (optional)", name: "se", widget: "string", required: false, hint: "Internal link, e.g. success-stories/aya-robbie-henshaw.html — adds a 'See the campaign' link on the card." }
               - { label: "Internal ID (optional)", name: "slug", widget: "string", required: false, hint: "Legacy identifier; safe to leave blank for new items." }
+      - file: "content/press-releases.json"
+        label: "Press releases (own pages at /press/...)"
+        name: "press_releases"
+        format: "json"
+        fields:
+          - label: "Press releases"
+            name: "releases"
+            widget: "list"
+            summary: "{{fields.headline}}"
+            fields:
+              - { label: "URL slug", name: "slug", widget: "string", hint: "Page is published at /press/<slug>. Do not change after going live." }
+              - { label: "Publish date", name: "date", widget: "datetime", format: "YYYY-MM-DD", date_format: "YYYY-MM-DD", time_format: false }
+              - { label: "Title tag (max 60 characters)", name: "title_tag", widget: "string" }
+              - { label: "Meta description (max 155 characters)", name: "meta_description", widget: "text" }
+              - { label: "Social share title", name: "social_title", widget: "string", required: false }
+              - { label: "Social share description", name: "social_description", widget: "text", required: false }
+              - { label: "Headline (H1)", name: "headline", widget: "string" }
+              - { label: "Subhead", name: "subhead", widget: "string", required: false }
+              - { label: "Dateline (place only)", name: "dateline", widget: "string", required: false }
+              - { label: "Standfirst", name: "standfirst", widget: "text" }
+              - { label: "Image path", name: "image", widget: "string", required: false, hint: "Path in the repo, e.g. images/press/my-release.png. Used as the page banner, the social share image and the card thumbnail once the file exists." }
+              - { label: "Image alt text", name: "image_alt", widget: "text", required: false }
+              - { label: "Press page card summary", name: "card_summary", widget: "text" }
+              - { label: "Press page card link text", name: "card_link_text", widget: "string", required: false, default: "Read the announcement" }
+              - label: "Key facts"
+                name: "key_facts"
+                widget: "list"
+                fields:
+                  - { label: "Label", name: "label", widget: "string" }
+                  - { label: "Fact", name: "text", widget: "text" }
+              - label: "Links in the body"
+                name: "links"
+                widget: "list"
+                required: false
+                hint: "The first mention of each phrase in the body is linked. Leave the URL blank for no link. Internal pages: use the file name, e.g. academy.html."
+                fields:
+                  - { label: "Phrase", name: "phrase", widget: "string" }
+                  - { label: "URL", name: "url", widget: "string", required: false }
+              - { label: "Body", name: "body", widget: "markdown", hint: "Use ## for subheadings and > for quotes." }
+              - label: "Questions and answers"
+                name: "qa"
+                widget: "list"
+                fields:
+                  - { label: "Question", name: "question", widget: "string" }
+                  - { label: "Answer", name: "answer", widget: "text" }
+              - { label: "About sections and media contacts", name: "about", widget: "markdown", required: false }
+              - { label: "Source line", name: "source", widget: "string", required: false }

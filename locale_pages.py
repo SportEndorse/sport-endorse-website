@@ -40,6 +40,15 @@ def header(active, t):
 </div></header>"""
 
 
+# Social profiles shown in the footer's bottom row on every page and language
+# (also used by build.py's English footer). Keep to channels that are actively
+# posted to. Labels are brand names, so they need no translation.
+SOCIAL_LINKS = [("LinkedIn", "https://www.linkedin.com/company/sportendorse/"),
+                ("Instagram", "https://www.instagram.com/sport_endorse/")]
+SOCIAL_HTML = ('<span class="social">' + " &middot; ".join(
+    f'<a href="{u}" target="_blank" rel="noopener" aria-label="Sport Endorse on {n}">{n}</a>'
+    for n, u in SOCIAL_LINKS) + "</span>") if SOCIAL_LINKS else ""
+
 def footer_columns(t):
     """Full footer columns when the locale supplies footer_cols; otherwise the simple set."""
     if t.get("footer_cols"):
@@ -86,6 +95,7 @@ def footer(t, e):
   </div>
   <div class="legal">
     <span>© 2026 Sport Endorse Limited. {t['rights']}</span>
+    {SOCIAL_HTML}
     <span><a href="https://www.sportendorse.com/privacy-center">{t['ft_privacy']}</a> &middot; <a href="/terms-and-conditions">{t['ft_terms']}</a></span>
   </div>
 </div></footer>

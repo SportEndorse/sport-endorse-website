@@ -259,14 +259,19 @@
   },
   {
    "slug": "sport-endorse-backs-womens-100-hurdles",
-   "date": "2023-04-04",
+   "date": "2022-07-02",
    "section": "Company news",
    "outlet": "Morton Games",
-   "cta": "Read",
-   "url": "https://www.mortongames.ie/news/sport-endorse-backs-womens-100-hurdles",
+   "cta": "See the photos",
+   "url": "https://www.mortongames.ie/morton-games-2022-photos",
    "title": "Sport Endorse backs Women’s 100 Hurdles",
    "blurb": "Sport Endorse backs the first-ever women's 100m hurdles at the Morton Games.",
-   "se": ""
+   "se": "",
+   "url2": "https://www.clonliffeharriersac.com/that-was-santry-night-fever/",
+   "cta2": "Read the summary",
+   "image": "images/press/morton-games-2022-womens-100m-hurdles.webp",
+   "image_alt": "Three hurdlers laughing on the podium at the Morton Games, the winner holding up a prize cheque and a Record Breaker board",
+   "image_credit": "Ray Lohan"
   },
   {
    "slug": "leading-coach-dave-alred-holding-webinar-with-irish-athletes",
@@ -278,6 +283,16 @@
    "title": "Leading coach Dave Alred holding webinar with Irish athletes",
    "blurb": "Sport Endorse hosts a performance webinar with world-leading coach Dave Alred for Irish athletes.",
    "se": ""
+  },
+  {
+   "cta": "Read",
+   "title": "Sport Endorse Picks Indianapolis for U.S. Headquarters and Joins Sports Tech HQ Collective",
+   "section": "Company news",
+   "date": "2026-11-03",
+   "outlet": "Sports Tech HQ",
+   "blurb": "Sports Tech HQ announces Sport Endorse's plans to establish its U.S. headquarters in Indianapolis and join its collective of over 50 sports technology companies, supporting the platform's expansion into the U.S. athlete sponsorship and collegiate NIL market.",
+   "url": "https://sthq.org/2026/11/03/sport-endorse-picks-indianapolis-us-headquarters-joins-sports-tech-hq-collective/",
+   "image": "images/uploads/sportendorse_x_sthq_master_1920x1080_v4.jpg"
   }
  ]
 }
