@@ -21,6 +21,7 @@ Each section in the left-hand menu edits live content:
 - **Team** - the people on the About page.
 - **Featured athlete profiles** - the athlete cards shown to brands.
 - **Case-study cards (Success Stories)** - both the card on the grid and the full story page (summary, challenge, solution, deliverables, results, quote). **Deliverables** is a bulleted list - add one bullet per item. **Results metrics** is the table of headline numbers under Results - each row is a label ("Media Impressions") and a value ("2.5 million"); leave it empty for no table.
+- **Help centre answers** - the questions and answers on /help for Talent, Brands, Agencies and Universities, and the video guides. The chat assistant on /help answers only from this content, so a change here changes its answers too. Each answer's **Section heading** must match one of that user type's **Section headings** exactly, or it won't be listed. **Status** controls visibility: *Ready* and *Partial* show; *Hold* hides the answer from the page and the chat. **Internal note**, **Tracker items** and **Terms clause** are never shown to visitors. Don't change an existing answer's **ID**. New video files need a developer (or paste a full https:// link, e.g. YouTube).
 - **Careers** - open roles.
 - **Blog posts** - write and publish articles.
 - **Press & Media** - coverage, interviews, awards, company news.

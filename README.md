@@ -120,6 +120,10 @@ commits to git, CI reruns `build.py`, and the change is live in ~2 minutes.
   athletes with written consent).
 - **Case-study cards**: the filterable Success Stories grid, with dropdown
   categories that match the page filters exactly.
+- **Help centre answers** (`content/help-knowledge-base.json`): the /help
+  questions, answers, section headings and video guides; the chat endpoint
+  answers from the same file. `build.py` prints `WARNING: help content: ...`
+  for problems the form can't catch (e.g. a heading that matches no section).
 
 **How it works:** the CMS edits JSON files in `content/`; `build.py` reads them
 at build time and falls back to built-in defaults if a file is missing or

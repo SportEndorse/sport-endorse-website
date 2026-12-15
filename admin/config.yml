@@ -226,6 +226,80 @@ collections:
                   - { label: "Label", name: "label", widget: "string", hint: "e.g. Media Impressions" }
                   - { label: "Value", name: "value", widget: "string", hint: "e.g. 2.5 million" }
 
+  - name: "help"
+    label: "Help centre answers"
+    description: "The questions and answers on /help for Talent, Brands, Agencies and Universities, and the video guides. The chat assistant on /help answers only from this content. Each save rebuilds the site; check the change on /help after ~2 minutes."
+    files:
+      - file: "content/help-knowledge-base.json"
+        label: "Help centre content"
+        name: "help_kb"
+        format: "json"
+        # EVERY key in content/help-knowledge-base.json is declared below. Decap
+        # drops undeclared keys on save, so declare a new key here BEFORE adding it
+        # to the file. build.py prints "WARNING: help content: ..." for problems
+        # this form can't catch (e.g. a heading that matches no section heading).
+        fields:
+          - { label: "Version", name: "version", widget: "string", hint: "Bump when you make a batch of changes, e.g. v1.3. Not shown on the page." }
+          - { label: "Last updated", name: "updated", widget: "datetime", format: "YYYY-MM-DD", date_format: "YYYY-MM-DD", time_format: false }
+          - { label: "Review status (internal note)", name: "reviewStatus", widget: "string", hint: "Not shown on the page." }
+          - label: "Contact emails"
+            name: "contact"
+            widget: "object"
+            collapsed: true
+            fields:
+              - { label: "General", name: "general", widget: "string", hint: "The chat gives this address when a question isn't covered." }
+              - { label: "Complaints", name: "complaints", widget: "string" }
+              - { label: "Subscriptions", name: "subscriptions", widget: "string" }
+          - label: "Section headings (one list per user type)"
+            name: "sections"
+            widget: "object"
+            collapsed: true
+            hint: "The headings answers are grouped under on /help, in page order. An answer's 'Section heading' must match one of these exactly (same spelling and capitals), or it won't be listed. Renaming a heading here means renaming it on every answer that uses it."
+            fields:
+              - { label: "Talent", name: "talent", widget: "list", field: { label: "Heading", name: "heading", widget: "string" } }
+              - { label: "Brand", name: "brand", widget: "list", field: { label: "Heading", name: "heading", widget: "string" } }
+              - { label: "Agency", name: "agency", widget: "list", field: { label: "Heading", name: "heading", widget: "string" } }
+              - { label: "University", name: "university", widget: "list", field: { label: "Heading", name: "heading", widget: "string" } }
+          - label: "Video guides"
+            name: "guides"
+            widget: "list"
+            collapsed: true
+            summary: "{{fields.title}}"
+            fields:
+              - { label: "ID", name: "id", widget: "string", pattern: ["^[a-z0-9-]+$", "Lower-case letters, numbers and dashes only"], hint: "Short name that answers use to show this video, e.g. verify." }
+              - { label: "Title", name: "title", widget: "string" }
+              - { label: "Length (seconds)", name: "seconds", widget: "number", value_type: "int", min: 0 }
+              - { label: "Where it's shown", name: "platform", widget: "string", hint: "e.g. In the app" }
+              - label: "User type"
+                name: "audience"
+                widget: "select"
+                options: [{label: "Talent", value: "talent"}, {label: "Brand", value: "brand"}, {label: "Agency", value: "agency"}, {label: "University", value: "university"}, {label: "Talent and Brand", value: "both"}]
+              - { label: "Video file name", name: "file", widget: "string", required: false, hint: "The MP4's name in assets/videos (a developer adds new video files). Used when Video URL is blank." }
+              - { label: "Video URL (optional)", name: "url", widget: "string", required: false, hint: "Leave blank to use the file above. Or paste a full https:// link, e.g. a YouTube video. A guide with neither is hidden." }
+          - label: "Answers"
+            name: "entries"
+            widget: "list"
+            collapsed: true
+            summary: "{{fields.audience}} · {{fields.section}} · {{fields.q}}"
+            hint: "Use the search in your browser (Ctrl+F) to find an answer. Order within a heading is the order shown on the page."
+            fields:
+              - { label: "ID", name: "id", widget: "string", pattern: ["^[a-z0-9-]+$", "Lower-case letters, numbers and dashes only"], hint: "Unique. Don't change an existing ID: the chat cites answers by ID. New answers: t- talent, b- brand, s- shared, a- agency, u- university." }
+              - label: "User type"
+                name: "audience"
+                widget: "select"
+                options: [{label: "Talent", value: "talent"}, {label: "Brand", value: "brand"}, {label: "Talent and Brand (shared deal rules)", value: "both"}, {label: "Agency", value: "agency"}, {label: "University", value: "university"}]
+              - { label: "Section heading", name: "section", widget: "string", hint: "Must match a heading in 'Section headings' for this user type exactly. For Talent and Brand, it must be in both lists." }
+              - label: "Status"
+                name: "status"
+                widget: "select"
+                options: [{label: "Ready - confirmed", value: "ready"}, {label: "Partial - shown, but the chat won't state the part in Internal note as fact", value: "partial"}, {label: "Hold - hidden from the page and the chat", value: "hold"}]
+              - { label: "Tracker items (internal)", name: "tracker", widget: "list", required: false, field: { label: "Item number", name: "item", widget: "number", value_type: "int" }, hint: "Platform bug-tracker numbers this answer works around. Not shown on the page." }
+              - { label: "Terms clause (internal)", name: "clause", widget: "string", required: false, hint: "Terms and Conditions clause this answer relies on. Not shown on the page." }
+              - { label: "Internal note", name: "note", widget: "text", required: false, hint: "What isn't confirmed yet. Never shown on the page; the chat uses it for Partial answers." }
+              - { label: "Question", name: "q", widget: "string" }
+              - { label: "Answer", name: "a", widget: "text", hint: "Plain text. Blank line between paragraphs; '1.' lines for steps; '- ' lines for bullets; **double asterisks** for button and menu names." }
+              - { label: "Video guide ID (optional)", name: "guide", widget: "string", required: false, hint: "Shows that video under the answer, e.g. verify." }
+
   - name: "careers"
     label: "Careers — open roles"
     files:

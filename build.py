@@ -2119,7 +2119,7 @@ reg_body = f"""
   <div class="grid g3">
     <div class="card"><h3>AIB</h3><p>Mental health and cultural connection keynote activations with elite athlete speakers.</p></div>
     <div class="card"><h3>VHI Healthcare &amp; RSA Insurance</h3><p>International Women's Day panel discussions featuring inspiring sportswomen.</p></div>
-    <div class="card"><h3>National campaigns</h3><p>Multichannel campaigns for financial brands such as FraudSMART and AIB, of the kind run for major Irish and European financial brands.</p></div>
+    <div class="card"><h3>National campaigns</h3><p>Multichannel campaigns for financial brands such as FraudSMART and AIB.</p></div>
   </div>
 </div></section>
 <section class="light"><div class="wrap">
@@ -2399,6 +2399,13 @@ def story_page(s):
 </div></section>
 """
 
+def story_image_abs(s):
+    """Absolute URL of a story's cover image (for og:image / JSON-LD), or None."""
+    c = str(s.get("cover") or "").strip()
+    if not c:
+        return None
+    return c if c.startswith(("http:", "https:")) else f"{BASE}/{c.lstrip('/')}"
+
 def story_ld(s):
     url = canon(f"success-stories/{s['id']}.html")
     art = {"@context": "https://schema.org", "@type": "Article",
@@ -2406,8 +2413,8 @@ def story_ld(s):
            "author": {"@type": "Organization", "name": "Sport Endorse"},
            "publisher": {"@type": "Organization", "name": "Sport Endorse"},
            "mainEntityOfPage": url, "url": url}
-    if s.get("cover"):
-        art["image"] = s["cover"]
+    if story_image_abs(s):
+        art["image"] = story_image_abs(s)
     bc = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "Success Stories", "item": canon("success-stories.html")},
         {"@type": "ListItem", "position": 2, "name": s.get("title", ""), "item": url}]}
@@ -3158,15 +3165,51 @@ os.makedirs(os.path.join(OUT, "help"), exist_ok=True)
 _hchrome = (_prefix_links(header("help/index.html"), "../"), _prefix_links(footer(), "../"))
 _hctx = {"BASE": BASE}
 HELP_PAGES = help_center.pages(_hctx)
+
+def _help_redirect_page(title, to):
+    """A retired help address: noindex, sends the visitor (with the #fragment) to `to`."""
+    t, u = html.escape(title), html.escape(to)
+    return (f'<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>{t}</title>\n'
+            f'<meta name="robots" content="noindex, follow">\n'
+            f'<meta http-equiv="refresh" content="0; url={u}">\n'
+            f'<script>location.replace({json.dumps(to)});</script>\n</head>\n<body>\n'
+            f'<p>This page has moved to the <a href="{u}">Sport Endorse help centre</a>.</p>\n</body>\n</html>\n')
+
 for hp in HELP_PAGES:
     fn = hp["path"].split("/", 1)[1]
     with open(os.path.join(OUT, "help", fn), "w", encoding="utf-8") as f:
-        f.write(page(hp["path"], hp["title"], hp["desc"], hp["body"],
-                     jsonld=hp.get("jsonld"), prefix="../", chrome=_hchrome))
-    print("built", hp["path"])
+        if hp.get("redirect"):
+            f.write(_help_redirect_page(hp["title"], hp["redirect"]))
+        else:
+            f.write(page(hp["path"], hp["title"], hp["desc"], hp["body"],
+                         jsonld=hp.get("jsonld"), prefix="../", chrome=_hchrome))
+    print("built", hp["path"], "(redirect to " + hp["redirect"] + ")" if hp.get("redirect") else "")
 with open(os.path.join(OUT, "help", "search-index.json"), "w", encoding="utf-8") as f:
     json.dump(help_center.search_index(_hctx), f, ensure_ascii=False)
 print("built help/search-index.json (", len(help_center.search_index(_hctx)), "live articles )")
+
+# Help centre content for the browser. The team edits content/help-knowledge-base.json
+# (served nowhere: /content/* is 404 in vercel.json); the page reads this stripped copy,
+# which has no internal review fields and no entries on hold. api/support-chat.py reads
+# the full file.
+_hkb = _load_json("content/help-knowledge-base.json")
+if isinstance(_hkb, dict) and isinstance(_hkb.get("entries"), list):
+    # The file is CMS-editable (admin/config.yml), so a bad edit must never stop the
+    # build: problems are printed as warnings and the last good public copy is kept.
+    try:
+        _hvid = os.path.join(OUT, "assets", "videos")
+        for _w in help_center.check_kb(_hkb, _hvid)[:25]:
+            print("WARNING: help content:", _w)
+        _hkb_pub = help_center.public_kb(_hkb, _hvid)
+        _hkb_txt = json.dumps(_hkb_pub, ensure_ascii=False, separators=(",", ":"))
+        with open(os.path.join(OUT, "help", "knowledge-base.json"), "w", encoding="utf-8") as f:
+            f.write(_hkb_txt)
+        print("built help/knowledge-base.json (", len(_hkb_pub["entries"]), "of", len(_hkb["entries"]), "entries;",
+              sum(1 for g in _hkb_pub["guides"] if g.get("url")), "of", len(_hkb_pub["guides"]), "video guides linked )")
+    except Exception as _e:
+        print(f"WARNING: content/help-knowledge-base.json could not be published ({_e!r}) - help/knowledge-base.json not rebuilt")
+else:
+    print("WARNING: content/help-knowledge-base.json missing or invalid - help/knowledge-base.json not rebuilt")
 
 # ---- Success-story detail pages ---------------------------------------------
 os.makedirs(os.path.join(OUT, "success-stories"), exist_ok=True)
@@ -3178,7 +3221,7 @@ for _s in STORIES:
                      _s.get("meta_title") or seo_title(_s["title"], " | Sport Endorse"),
                      _s.get("meta_desc") or seo_desc(_s.get("blurb", "") or _s["title"]),
                      story_page(_s), jsonld=story_ld(_s), active="success-stories.html",
-                     prefix="../", chrome=_sschrome))
+                     prefix="../", chrome=_sschrome, og_image=story_image_abs(_s), og_type="article"))
 print("built", len(STORIES), "success-stories/ detail pages")
 
 # ---- Press-release pages ----------------------------------------------------
@@ -3214,7 +3257,7 @@ urls += "".join(sm_entry(s, cc) for s in EDITION_SLUGS if s in PAGES for cc in E
 urls += sm_entry("blog/index.html", "en")
 urls += "".join(sm_entry(f"press/{r['slug']}.html", "en") for r in RELEASES)
 urls += "".join(sm_entry(f"blog/{p['slug']}.html", "en") for p in POSTS)
-urls += "".join(sm_entry(hp["path"], "en") for hp in HELP_PAGES)
+urls += "".join(sm_entry(hp["path"], "en") for hp in HELP_PAGES if not hp.get("redirect"))
 urls += "".join(sm_entry(f"success-stories/{s['id']}.html", "en") for s in STORIES)
 with open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8") as f:
     f.write('<?xml version="1.0" encoding="UTF-8"?>'
@@ -3307,5 +3350,19 @@ for _f in _gl.glob(os.path.join(OUT, "**", "*.html"), recursive=True):
         open(_f, "w", encoding="utf-8").write(_new)
         _stamped += 1
 print("Cache-busted", _stamped, "pages with asset version", ASSET_V)
+
+# The help centre's own CSS/JS (used only by help/index.html) get their own hash,
+# so changing them doesn't re-stamp every page on the site.
+_hsrc = b"".join(open(os.path.join(OUT, "assets", _a), "rb").read()
+                 for _a in ("help-centre.css", "help-centre.js") if os.path.exists(os.path.join(OUT, "assets", _a)))
+HELP_ASSET_V = _hl.md5(_hsrc).hexdigest()[:8]
+_hstamp_re = _re2.compile(r'(assets/help-centre\.(?:css|js))(?:\?v=[0-9a-f]+)?(")')
+_hidx = os.path.join(OUT, "help", "index.html")
+if os.path.exists(_hidx):
+    _h = open(_hidx, encoding="utf-8").read()
+    _new = _hstamp_re.sub(r"\1?v=" + HELP_ASSET_V + r"\2", _h)
+    if _new != _h:
+        open(_hidx, "w", encoding="utf-8").write(_new)
+    print("Cache-busted help/index.html with help asset version", HELP_ASSET_V)
 
 print("DONE:", len(PAGES), "English pages +", _loc_count, "localized pages (", len(LOCALIZED_SLUGS), "native +", _loc_count - len(LOCALES)*len(LOCALIZED_SLUGS), "text-localized )")

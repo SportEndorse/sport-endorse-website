@@ -197,8 +197,8 @@ ARTICLES = [
 
  dict(slug="deal-commission", cat="payments-billing", status="live",
    q="Is there a commission on deals?",
-   lead="Yes - a transparent 14–18% platform commission on deal value, depending on deal size (and 20% on deals we introduce that are completed off-platform). It is deducted from the athlete's deal payment, not added to the brand's cost. That's well below the 30% take-rates common on US marketplaces, with no hidden agency mark-ups on athlete fees.",
-   keywords="commission deal fee percentage 14 18 30 take rate transparent",
+   lead="Yes - a transparent 14–18% platform commission on deal value, depending on deal size (and 20% on deals we introduce that are completed off-platform). It is deducted from the athlete's deal payment, not added to the brand's cost. That's well below the 30% take-rates common on US marketplaces, with no hidden agency mark-ups on athlete fees. Athletes are paid within 5 business days of Sport Endorse receiving cleared funds from the brand.",
+   keywords="commission deal fee percentage 14 18 30 take rate transparent payout paid business days",
    related=["brand-subscriptions", "do-athletes-pay", "south-africa-billing"],
    body=_p(
      "Deals done through the platform carry a transparent commission based on the deal payment: <b>14%</b> on deals up to 500, <b>16%</b> on deals above 500 and up to 2,000, and <b>18%</b> on deals above 2,000 (in the deal's currency), as set out in clause 5.4 of our <a href=\"/terms-and-conditions.html\">terms and conditions</a>. The commission is deducted from the deal payment before it is settled to the athlete - brands pay the agreed fee (plus payment processing and any VAT / sales tax), not the fee plus commission. There are no hidden agency mark-ups on athlete fees.",
@@ -329,34 +329,206 @@ def _search_box(ph="Search the help centre…"):
             f'<input type="search" id="hcq" placeholder="{ph}" autocomplete="off" aria-label="Search the help centre">'
             f'<div id="hcresults" class="hc-results" hidden></div></form>')
 
+# ---- Role-based help centre (/help) ------------------------------------------
+# Since Dec 2026 the /help index is the help centre from the developer handoff:
+# the visitor picks Talent, Brand, Agency or University, then asks a question or
+# browses answers. Markup is below; styles are in assets/help-centre.css,
+# behaviour in assets/help-centre.js, and the content in
+# content/help-knowledge-base.json (build.py publishes a stripped copy as
+# /help/knowledge-base.json - see public_kb()). The category and article pages
+# further down are still built; the categories below now redirect to the new
+# page instead: to the matching user type, or ("") to the top of /help.
+# Account & Settings and Troubleshooting only ever held "coming soon" placeholders.
+REDIRECTED_CATEGORIES = {"for-agencies": "agency", "for-universities": "university",
+                         "account-settings": "", "troubleshooting": ""}
+
+def _help_target(slug):
+    """Where a redirected category goes on the new help centre: '#role' or ''."""
+    role = REDIRECTED_CATEGORIES[slug]
+    return "#" + role if role else ""
+
+def _cat_href(slug):
+    """Link to a category from a help page: its own page, or the new help centre."""
+    if slug in REDIRECTED_CATEGORIES:
+        return "index.html" + _help_target(slug)
+    return f"{slug}.html"
+
 def index_body(ctx):
-    cards = ""
+    # Plain links for visitors without JavaScript (the help centre itself needs it).
+    nojs = ""
     for c in CATEGORIES:
-        n = len(_live(_arts_in(c["slug"])))
-        count = f'<span class="hc-count">{n} article{"s" if n != 1 else ""}</span>' if n else ""
-        href = "contact-us.html" if c["slug"] == "contact" else f'{c["slug"]}.html'
-        cards += (f'<a class="card hc-cat" href="{href}">'
-                  f'<span class="hc-icb">{_icon(c["icon"])}</span>'
-                  f'<h3>{c["title"]}</h3><p>{c["blurb"]}</p>'
-                  f'<span class="hc-more">Browse{count} <span aria-hidden="true">→</span></span></a>')
+        if c["slug"] in REDIRECTED_CATEGORIES:
+            for a in _live(_arts_in(c["slug"])):
+                nojs += f'<li><a href="{a["slug"]}.html">{a["q"]}</a></li>'
+        else:
+            href = "contact-us.html" if c["slug"] == "contact" else f'{c["slug"]}.html'
+            nojs += f'<li><a href="{href}">{c["title"]}</a></li>'
     return f"""
-<section class="hero hc-hero"><div class="wrap" style="text-align:center">
-  <p class="eyebrow">Help Centre</p>
-  <h1>How can we help?</h1>
-  <p class="lead" style="margin:0 auto 22px;max-width:52ch">Answers on using Sport Endorse - for brands, athletes, agencies and universities.</p>
-  {_search_box()}
-</div></section>
-<section class="light"><div class="wrap">
-  <div class="grid g3 hc-grid">{cards}</div>
-  <div class="hc-contact card" style="margin-top:26px;text-align:center">
-    <h3>Can't find your answer?</h3>
-    <p class="muted">The team is happy to help.</p>
-    <p><a class="btn gold" href="mailto:{CONTACT_EMAIL}">Email {CONTACT_EMAIL}</a>
-       <a class="btn ghost" href="contact-us.html">More ways to reach us</a></p>
+<link rel="stylesheet" href="../assets/help-centre.css">
+<div id="se-help">
+
+<section class="seh-hero">
+  <div class="seh-wrap">
+    <div class="seh-eyebrow">Help centre</div>
+    <h1>How can we help?</h1>
+    <p id="heroSub">Tell us who you are, then ask a question or browse the answers.</p>
+    <div class="switch" id="switch" hidden>
+      <span>I am</span>
+      <nav class="seg" aria-label="Choose who you are">
+        <a href="#talent" data-role="talent">Talent</a>
+        <a href="#brand" data-role="brand">a Brand</a>
+        <a href="#agency" data-role="agency">an Agency</a>
+        <a href="#university" data-role="university">a University</a>
+      </nav>
+    </div>
   </div>
-</div></section>
-<script src="../assets/help-search.js" defer></script>
+</section>
+
+<section class="seh-body">
+  <div class="seh-wrap">
+    <noscript><div class="nojs"><p>The interactive help centre needs JavaScript. You can still browse our help guides:</p><ul>{nojs}</ul></div></noscript>
+
+    <div class="cards" id="chooser">
+      <a class="card" href="#talent">
+        <span class="ico" aria-hidden="true">T</span>
+        <h2>I'm Talent</h2>
+        <p>Athletes and creators using Sport Endorse to find and apply for brand deals.</p>
+        <ul><li>Getting verified</li><li>Applying</li><li>Offers and your fee</li><li>Getting paid</li></ul>
+        <span class="go">Talent help &rarr;</span>
+      </a>
+      <a class="card" href="#brand">
+        <span class="ico" aria-hidden="true">B</span>
+        <h2>I'm a Brand</h2>
+        <p>Companies posting opportunities and booking talent.</p>
+        <ul><li>Posting an opportunity</li><li>Applicants and offers</li><li>Commission and fees</li><li>Subscription</li></ul>
+        <span class="go">Brand help &rarr;</span>
+      </a>
+      <a class="card" href="#agency">
+        <span class="ico" aria-hidden="true">A</span>
+        <h2>I'm an Agency</h2>
+        <p>Marketing agencies running client campaigns, and sports agencies or agents representing athletes.</p>
+        <ul><li>Client campaigns</li><li>Agent Partner Programme</li><li>Commission</li></ul>
+        <span class="go">Agency help &rarr;</span>
+      </a>
+      <a class="card" href="#university">
+        <span class="ico" aria-hidden="true">U</span>
+        <h2>I'm a University</h2>
+        <p>Universities and colleges running NIL programmes for student-athletes.</p>
+        <ul><li>NIL programmes</li><li>Academy</li><li>Compliance</li></ul>
+        <span class="go">University help &rarr;</span>
+      </a>
+    </div>
+
+    <div class="cols" id="help" hidden>
+      <section class="chat" aria-label="Ask a question">
+        <header><h2>Ask a question</h2><small id="chatRole"></small></header>
+        <div class="log" id="log" aria-live="polite"></div>
+        <div class="chips" id="chips"></div>
+        <div class="mode" id="mode"></div>
+        <form class="ask" id="ask">
+          <label for="q" hidden>Your question</label>
+          <textarea id="q" rows="1" placeholder="Type your question" maxlength="600" aria-label="Your question"></textarea>
+          <button id="send" type="submit">Send</button>
+        </form>
+      </section>
+      <section class="topics" aria-label="Browse answers">
+        <h2 id="topicsTitle">Browse answers</h2>
+        <p class="sub" id="topicsSub"></p>
+        <label for="search" hidden>Search answers</label>
+        <input class="search" id="search" type="search" placeholder="Search the help centre..." autocomplete="off" aria-label="Search answers">
+        <div class="jump" id="jump"></div>
+        <div id="list"></div>
+      </section>
+    </div>
+
+    <div class="cant">
+      <h2>Can't find your answer?</h2>
+      <p>The team is happy to help.</p>
+      <div class="btns">
+        <a class="seh-pill y" href="mailto:{CONTACT_EMAIL}">Email {CONTACT_EMAIL}</a>
+        <a class="seh-pill o" href="contact-us.html">More ways to reach us</a>
+      </div>
+      <small>Never share passwords, card or bank details in chat or by email.</small>
+    </div>
+  </div>
+</section>
+
+</div>
+<script src="../assets/help-centre.js" defer></script>
 """
+
+# Fields of an entry that the browser may see. Everything else in the source file
+# (note, tracker, clause and anything added later) stays internal.
+PUBLIC_ENTRY_FIELDS = ("id", "audience", "section", "status", "q", "a", "guide")
+PUBLIC_GUIDE_FIELDS = ("id", "title", "seconds", "platform", "audience", "url")
+
+def public_kb(kb, video_dir=None):
+    """Browser copy of content/help-knowledge-base.json for /help/knowledge-base.json.
+
+    Drops the internal review fields and the entries on hold. A video guide whose
+    "url" is empty is pointed at /assets/videos/<file name, lower-case, _ -> ->
+    when that MP4 is in video_dir, so a revised knowledge base file can be
+    dropped in unchanged."""
+    import os
+    guides = []
+    for g in kb.get("guides") or []:
+        pub = {k: g.get(k) for k in PUBLIC_GUIDE_FIELDS}
+        if not pub.get("url") and g.get("file") and video_dir:
+            name = str(g["file"]).lower().replace("_", "-")
+            if os.path.isfile(os.path.join(video_dir, name)):
+                pub["url"] = "/assets/videos/" + name
+        guides.append(pub)
+    entries = [{k: e[k] for k in PUBLIC_ENTRY_FIELDS if k in e}
+               for e in kb.get("entries") or [] if e.get("status") != "hold"]
+    return {"version": kb.get("version"), "updated": kb.get("updated"),
+            "contact": kb.get("contact") or {}, "sections": kb.get("sections") or {},
+            "guides": guides, "entries": entries}
+
+KB_ROLES = ("talent", "brand", "agency", "university")
+KB_AUDIENCES = KB_ROLES + ("both",)    # "both" = shared Talent + Brand rules
+KB_STATUSES = ("ready", "partial", "hold")
+
+def check_kb(kb, video_dir=None):
+    """Problems in the help content that the CMS form cannot catch, as plain-English
+    lines for build warnings. Nothing here stops the build: an answer with a problem
+    may just not show where expected (the page lists an answer only under a heading
+    that exactly matches one of its user type's section headings)."""
+    import os
+    out = []
+    sections = kb.get("sections") if isinstance(kb.get("sections"), dict) else {}
+    for r in KB_ROLES:
+        if not sections.get(r):
+            out.append(f'no section headings for "{r}"')
+    guides = [g for g in kb.get("guides") or [] if isinstance(g, dict)]
+    gids = {g.get("id") for g in guides}
+    for g in guides:
+        if not g.get("url") and video_dir and g.get("file") and not os.path.isfile(
+                os.path.join(video_dir, str(g["file"]).lower().replace("_", "-"))):
+            out.append(f'video guide "{g.get("id")}": no URL and {g["file"]} is not in assets/videos, so it is hidden')
+    seen = set()
+    for i, e in enumerate(kb.get("entries") or []):
+        if not isinstance(e, dict):
+            out.append(f"answer #{i + 1} is not a set of fields"); continue
+        eid = e.get("id") or f"#{i + 1}"
+        if not e.get("id"):
+            out.append(f"answer #{i + 1} has no ID")
+        elif e["id"] in seen:
+            out.append(f'ID "{eid}" is used by more than one answer')
+        seen.add(e.get("id"))
+        if not e.get("q") or not e.get("a"):
+            out.append(f'answer "{eid}" is missing its question or its answer text')
+        if e.get("status") not in KB_STATUSES:
+            out.append(f'answer "{eid}": status "{e.get("status")}" is not one of {", ".join(KB_STATUSES)}')
+        aud = e.get("audience")
+        if aud not in KB_AUDIENCES:
+            out.append(f'answer "{eid}": user type "{aud}" is not one of {", ".join(KB_AUDIENCES)}')
+        else:
+            for r in (("talent", "brand") if aud == "both" else (aud,)):
+                if e.get("section") not in (sections.get(r) or []):
+                    out.append(f'answer "{eid}": heading "{e.get("section")}" is not in the {r} section headings, so it will not be listed under {r}')
+        if e.get("guide") and e["guide"] not in gids:
+            out.append(f'answer "{eid}": video guide "{e["guide"]}" does not exist')
+    return out
 
 def category_body(ctx, c):
     live = _live(_arts_in(c["slug"]))
@@ -388,7 +560,7 @@ def category_body(ctx, c):
 
 def article_body(ctx, a):
     c = _cat(a["cat"])
-    crumb, crumb_ld = _breadcrumb(ctx, [("Help Centre", "index.html"), (c["title"], f'{c["slug"]}.html'), (a["q"], None)])
+    crumb, crumb_ld = _breadcrumb(ctx, [("Help Centre", "index.html"), (c["title"], _cat_href(c["slug"])), (a["q"], None)])
     # related (live only)
     rel = [x for x in ARTICLES if x["slug"] in a.get("related", []) and x.get("status") == "live"]
     rel_html = ""
@@ -407,7 +579,7 @@ def article_body(ctx, a):
   <div class="hc-help card">
     <div><h3 style="margin:0">Was this helpful?</h3>
     <p class="muted" style="margin:.3em 0 0">Still stuck? <a href="mailto:{CONTACT_EMAIL}">Email {CONTACT_EMAIL}</a> or <a href="contact-us.html">get in touch</a>.</p></div>
-    <a class="btn ghost sm" href="{c['slug']}.html">More in {c['title']} →</a>
+    <a class="btn ghost sm" href="{_cat_href(c['slug'])}">More in {c['title']} →</a>
   </div>
   <p style="margin-top:20px"><a href="index.html">← All help topics</a></p>
 </div></section>
@@ -422,10 +594,17 @@ def pages(ctx):
     # index
     out.append(dict(path="help/index.html",
                     title="Help Centre | Sport Endorse",
-                    desc="Answers on using Sport Endorse - for brands, athletes, agencies and universities. Search guides on pricing, deals, billing and getting started.",
+                    desc="Answers on using Sport Endorse for talent, brands, agencies and universities: getting verified, applying, offers, fees and payments. Ask or browse.",
                     body=index_body(ctx), jsonld=[]))
     # categories
     for c in CATEGORIES:
+        if c["slug"] in REDIRECTED_CATEGORIES:
+            # Old address kept as a redirect to /help (or a user type on it)
+            # (build.py writes a small noindex redirect page and leaves it out of the sitemap).
+            out.append(dict(path=f"help/{c['slug']}.html",
+                            title=f"{c['title']} - Help Centre | Sport Endorse",
+                            redirect="/help" + _help_target(c["slug"])))
+            continue
         b, ld = category_body(ctx, c)
         out.append(dict(path=f"help/{c['slug']}.html",
                         title=f"{c['title']} - Help Centre | Sport Endorse",
