@@ -734,12 +734,12 @@
 "de": "Arbeit abgeschlossen · Athlet ausgezahlt",
 "nl": "Werk afgerond · atleet uitbetaald"
 },
-"✓ Payment of ${money(a.price)} received. Funds are held until the work is complete.": {
-"es": "✓ Pago de ${money(a.price)} recibido. Los fondos se retienen hasta completar el trabajo.",
-"fr": "✓ Paiement de ${money(a.price)} reçu. Les fonds sont bloqués jusqu'à la fin du travail.",
-"it": "✓ Pagamento di ${money(a.price)} ricevuto. I fondi restano in deposito fino al completamento del lavoro.",
-"de": "✓ Zahlung über ${money(a.price)} eingegangen. Die Mittel werden bis zum Abschluss der Arbeit verwahrt.",
-"nl": "✓ Betaling van ${money(a.price)} ontvangen. Het bedrag blijft in bewaring tot het werk is afgerond."
+"✓ Payment of ${money(a.price)} received.": {
+"es": "✓ Pago de ${money(a.price)} recibido.",
+"fr": "✓ Paiement de ${money(a.price)} reçu.",
+"it": "✓ Pagamento di ${money(a.price)} ricevuto.",
+"de": "✓ Zahlung über ${money(a.price)} eingegangen.",
+"nl": "✓ Betaling van ${money(a.price)} ontvangen."
 },
 "Payment released to ${a.name}.": {
 "es": "Pago liberado a ${a.name}.",
@@ -790,12 +790,12 @@
 "de": "id=\"pgo\">Zahlen</button>",
 "nl": "id=\"pgo\">Betalen</button>"
 },
-"Demo only. No real payment is taken. On the platform, funds are held securely and released to the athlete when the work is done.": {
-"es": "Solo demo. No se realiza ningún pago real. En la plataforma, los fondos se custodian de forma segura y se liberan al atleta cuando el trabajo está hecho.",
-"fr": "Démo uniquement. Aucun paiement réel n'est effectué. Sur la plateforme, les fonds sont conservés en sécurité et versés à l'athlète une fois le travail terminé.",
-"it": "Solo demo. Nessun pagamento reale. Sulla piattaforma i fondi sono custoditi in sicurezza e rilasciati all'atleta a lavoro completato.",
-"de": "Nur eine Demo. Es erfolgt keine echte Zahlung. Auf der Plattform werden die Mittel sicher verwahrt und nach Abschluss der Arbeit an den Athleten ausgezahlt.",
-"nl": "Alleen een demo. Er wordt niet echt betaald. Op het platform wordt het bedrag veilig bewaard en na afronding van het werk aan de atleet uitbetaald."
+"Demo only. No real payment is taken. On the platform, the brand pays when the deal completes, and the athlete is paid within 5 business days of the payment clearing.": {
+"es": "Solo demo. No se realiza ningún pago real. En la plataforma, la marca paga cuando se completa el acuerdo y el atleta cobra en un plazo de 5 días hábiles desde que se confirma el pago.",
+"fr": "Démo uniquement. Aucun paiement réel n'est effectué. Sur la plateforme, la marque paie lorsque le partenariat est finalisé, et l'athlète est payé sous 5 jours ouvrés après l'encaissement du paiement.",
+"it": "Solo demo. Nessun pagamento reale. Sulla piattaforma il brand paga al completamento dell'accordo e l'atleta viene pagato entro 5 giorni lavorativi dall'accredito del pagamento.",
+"de": "Nur eine Demo. Es erfolgt keine echte Zahlung. Auf der Plattform zahlt die Marke, wenn der Deal abgeschlossen ist, und der Athlet wird innerhalb von 5 Werktagen nach Zahlungseingang ausgezahlt.",
+"nl": "Alleen een demo. Er wordt niet echt betaald. Op het platform betaalt het merk wanneer de deal is afgerond, en de atleet wordt binnen 5 werkdagen na verwerking van de betaling uitbetaald."
 },
 "Processing…": {
 "es": "Procesando…",

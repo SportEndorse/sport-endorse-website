@@ -335,34 +335,45 @@ def _search_box(ph="Search the help centre…"):
 # browses answers. Markup is below; styles are in assets/help-centre.css,
 # behaviour in assets/help-centre.js, and the content in
 # content/help-knowledge-base.json (build.py publishes a stripped copy as
-# /help/knowledge-base.json - see public_kb()). The category and article pages
-# further down are still built; the categories below now redirect to the new
-# page instead: to the matching user type, or ("") to the top of /help.
-# Account & Settings and Troubleshooting only ever held "coming soon" placeholders.
-REDIRECTED_CATEGORIES = {"for-agencies": "agency", "for-universities": "university",
-                         "account-settings": "", "troubleshooting": ""}
-
-def _help_target(slug):
-    """Where a redirected category goes on the new help centre: '#role' or ''."""
-    role = REDIRECTED_CATEGORIES[slug]
-    return "#" + role if role else ""
+# /help/knowledge-base.json - see public_kb()).
+#
+# The old help addresses (the category and article pages defined above) all
+# forward to the new page: to its top (""), to a user type ("#talent") or to one
+# question ("#q-<id>", an entry id in content/help-knowledge-base.json; the help
+# centre script opens that question). build.py writes a small noindex redirect
+# page for each and leaves them out of the sitemap, and check_kb() warns if a
+# question id used here is missing or on hold. The old article text above is kept
+# for reference only. A category or live article NOT listed here is still built
+# as a normal page.
+HELP_REDIRECTS = {
+    # categories
+    "getting-started": "", "for-brands": "#brand", "for-athletes": "#talent",
+    "for-agencies": "#agency", "for-universities": "#university", "payments-billing": "#brand",
+    "account-settings": "", "troubleshooting": "", "contact": "",
+    # articles
+    "what-is-sport-endorse": "", "how-it-works": "", "who-is-it-for": "",
+    "do-athletes-pay": "#q-t-cost", "for-brands-overview": "#brand",
+    "full-service": "#q-b-managed-service", "join-as-athlete": "#q-t-join",
+    "agencies-overview": "#q-a-overview", "agent-partner": "#q-a-partner",
+    "universities-nil": "#q-u-overview", "brand-subscriptions": "#q-b-plans",
+    "deal-commission": "#q-b-commission", "quarterly-vs-annual": "#q-b-plans",
+    "vat-invoicing": "#q-b-vat", "south-africa-billing": "#q-b-vat",
+    "support-included": "#q-b-plans", "contact-us": "",
+}
 
 def _cat_href(slug):
     """Link to a category from a help page: its own page, or the new help centre."""
-    if slug in REDIRECTED_CATEGORIES:
-        return "index.html" + _help_target(slug)
+    if slug in HELP_REDIRECTS:
+        return "index.html" + HELP_REDIRECTS[slug]
     return f"{slug}.html"
 
 def index_body(ctx):
-    # Plain links for visitors without JavaScript (the help centre itself needs it).
-    nojs = ""
-    for c in CATEGORIES:
-        if c["slug"] in REDIRECTED_CATEGORIES:
-            for a in _live(_arts_in(c["slug"])):
-                nojs += f'<li><a href="{a["slug"]}.html">{a["q"]}</a></li>'
-        else:
-            href = "contact-us.html" if c["slug"] == "contact" else f'{c["slug"]}.html'
-            nojs += f'<li><a href="{href}">{c["title"]}</a></li>'
+    # For visitors without JavaScript (the help centre itself needs it): the FAQs
+    # page is plain HTML, plus email and a demo.
+    nojs = (f'<p>The interactive help centre needs JavaScript. You can still read our '
+            f'<a href="../faqs.html">frequently asked questions</a>, email '
+            f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a> or '
+            f'<a href="../demo.html">book a demo</a>.</p>')
     return f"""
 <link rel="stylesheet" href="../assets/help-centre.css">
 <div id="se-help">
@@ -370,7 +381,7 @@ def index_body(ctx):
 <section class="seh-hero">
   <div class="seh-wrap">
     <div class="seh-eyebrow">Help centre</div>
-    <h1>How can we help?</h1>
+    <h1 id="helpTop" tabindex="-1">How can we help?</h1>
     <p id="heroSub">Tell us who you are, then ask a question or browse the answers.</p>
     <div class="switch" id="switch" hidden>
       <span>I am</span>
@@ -386,21 +397,21 @@ def index_body(ctx):
 
 <section class="seh-body">
   <div class="seh-wrap">
-    <noscript><div class="nojs"><p>The interactive help centre needs JavaScript. You can still browse our help guides:</p><ul>{nojs}</ul></div></noscript>
+    <noscript><div class="nojs">{nojs}</div></noscript>
 
     <div class="cards" id="chooser">
       <a class="card" href="#talent">
         <span class="ico" aria-hidden="true">T</span>
         <h2>I'm Talent</h2>
-        <p>Athletes and creators using Sport Endorse to find and apply for brand deals.</p>
-        <ul><li>Getting verified</li><li>Applying</li><li>Offers and your fee</li><li>Getting paid</li></ul>
+        <p>Elite athletes and sports creators using Sport Endorse to find and apply for brand deals.</p>
+        <ul><li>Getting verified</li><li>Applying</li><li>Offers and your fee</li><li>Getting paid</li><li>Speaking and appearances</li></ul>
         <span class="go">Talent help &rarr;</span>
       </a>
       <a class="card" href="#brand">
         <span class="ico" aria-hidden="true">B</span>
         <h2>I'm a Brand</h2>
-        <p>Companies posting opportunities and booking talent.</p>
-        <ul><li>Posting an opportunity</li><li>Applicants and offers</li><li>Commission and fees</li><li>Subscription</li></ul>
+        <p>Companies posting opportunities and booking elite talent.</p>
+        <ul><li>Posting an opportunity</li><li>Applicants and offers</li><li>Commission and fees</li><li>Subscription</li><li>Speakers and events</li></ul>
         <span class="go">Brand help &rarr;</span>
       </a>
       <a class="card" href="#agency">
@@ -430,6 +441,7 @@ def index_body(ctx):
           <textarea id="q" rows="1" placeholder="Type your question" maxlength="600" aria-label="Your question"></textarea>
           <button id="send" type="submit">Send</button>
         </form>
+        <div class="cta" id="chatCta"></div>
       </section>
       <section class="topics" aria-label="Browse answers">
         <h2 id="topicsTitle">Browse answers</h2>
@@ -446,12 +458,13 @@ def index_body(ctx):
       <p>The team is happy to help.</p>
       <div class="btns">
         <a class="seh-pill y" href="mailto:{CONTACT_EMAIL}">Email {CONTACT_EMAIL}</a>
-        <a class="seh-pill o" href="contact-us.html">More ways to reach us</a>
       </div>
       <small>Never share passwords, card or bank details in chat or by email.</small>
     </div>
   </div>
 </section>
+
+<button type="button" class="seh-top" id="toTop" aria-label="Back to top" hidden><span aria-hidden="true">&uarr;</span><b>Back to top</b></button>
 
 </div>
 <script src="../assets/help-centre.js" defer></script>
@@ -459,20 +472,28 @@ def index_body(ctx):
 
 # Fields of an entry that the browser may see. Everything else in the source file
 # (note, tracker, clause and anything added later) stays internal.
-PUBLIC_ENTRY_FIELDS = ("id", "audience", "section", "status", "q", "a", "guide")
+# "keywords" (optional, v1.8): extra search words the page weights like the question.
+PUBLIC_ENTRY_FIELDS = ("id", "audience", "section", "status", "q", "a", "keywords", "guide")
 PUBLIC_GUIDE_FIELDS = ("id", "title", "seconds", "platform", "audience", "url")
+
+import re
+_OWN_SITE_URL = re.compile(r"^https://(?:www\.)?sportendorse\.com(/\S*)$")
 
 def public_kb(kb, video_dir=None):
     """Browser copy of content/help-knowledge-base.json for /help/knowledge-base.json.
 
-    Drops the internal review fields and the entries on hold. A video guide whose
-    "url" is empty is pointed at /assets/videos/<file name, lower-case, _ -> ->
-    when that MP4 is in video_dir, so a revised knowledge base file can be
-    dropped in unchanged."""
+    Drops the internal review fields and the entries on hold. A video guide URL on
+    sportendorse.com is made site-relative (so it also works on preview deploys),
+    and a guide whose "url" is empty is pointed at /assets/videos/<file name,
+    lower-case, _ -> -> when that MP4 is in video_dir, so a revised knowledge base
+    file can be dropped in unchanged."""
     import os
     guides = []
     for g in kb.get("guides") or []:
         pub = {k: g.get(k) for k in PUBLIC_GUIDE_FIELDS}
+        m = _OWN_SITE_URL.match(pub["url"]) if isinstance(pub.get("url"), str) else None
+        if m:
+            pub["url"] = m.group(1)
         if not pub.get("url") and g.get("file") and video_dir:
             name = str(g["file"]).lower().replace("_", "-")
             if os.path.isfile(os.path.join(video_dir, name)):
@@ -505,6 +526,11 @@ def check_kb(kb, video_dir=None):
         if not g.get("url") and video_dir and g.get("file") and not os.path.isfile(
                 os.path.join(video_dir, str(g["file"]).lower().replace("_", "-"))):
             out.append(f'video guide "{g.get("id")}": no URL and {g["file"]} is not in assets/videos, so it is hidden')
+        m = _OWN_SITE_URL.match(g["url"]) if isinstance(g.get("url"), str) else None
+        path = m.group(1) if m else (g.get("url") if isinstance(g.get("url"), str) and g["url"].startswith("/") else None)
+        if video_dir and path and path.startswith("/assets/videos/") and not os.path.isfile(
+                os.path.join(video_dir, path.rsplit("/", 1)[1])):
+            out.append(f'video guide "{g.get("id")}": {path} is not in assets/videos, so its link is broken')
     seen = set()
     for i, e in enumerate(kb.get("entries") or []):
         if not isinstance(e, dict):
@@ -528,6 +554,14 @@ def check_kb(kb, video_dir=None):
                     out.append(f'answer "{eid}": heading "{e.get("section")}" is not in the {r} section headings, so it will not be listed under {r}')
         if e.get("guide") and e["guide"] not in gids:
             out.append(f'answer "{eid}": video guide "{e["guide"]}" does not exist')
+        if "keywords" in e and not isinstance(e["keywords"], str):
+            out.append(f'answer "{eid}": keywords should be plain text (words separated by spaces)')
+    # Old /help addresses that forward to one question (HELP_REDIRECTS)
+    public = {e.get("id") for e in kb.get("entries") or [] if isinstance(e, dict) and e.get("status") != "hold"}
+    for slug, target in HELP_REDIRECTS.items():
+        if target.startswith("#q-") and target[3:] not in public:
+            out.append(f'/help/{slug} forwards to question "{target[3:]}", which is missing or on hold, '
+                       f'so visitors land on /help without it (update HELP_REDIRECTS in help_center.py)')
     return out
 
 def category_body(ctx, c):
@@ -598,12 +632,12 @@ def pages(ctx):
                     body=index_body(ctx), jsonld=[]))
     # categories
     for c in CATEGORIES:
-        if c["slug"] in REDIRECTED_CATEGORIES:
-            # Old address kept as a redirect to /help (or a user type on it)
+        if c["slug"] in HELP_REDIRECTS:
+            # Old address kept as a redirect to /help (see HELP_REDIRECTS)
             # (build.py writes a small noindex redirect page and leaves it out of the sitemap).
             out.append(dict(path=f"help/{c['slug']}.html",
                             title=f"{c['title']} - Help Centre | Sport Endorse",
-                            redirect="/help" + _help_target(c["slug"])))
+                            redirect="/help" + HELP_REDIRECTS[c["slug"]]))
             continue
         b, ld = category_body(ctx, c)
         out.append(dict(path=f"help/{c['slug']}.html",
@@ -612,6 +646,12 @@ def pages(ctx):
                         body=b, jsonld=ld))
     # live articles
     for a in _live(ARTICLES):
+        if a["slug"] in HELP_REDIRECTS:
+            # forwarding pages are noindex, so the full question is used (no search-result length limit)
+            out.append(dict(path=f"help/{a['slug']}.html",
+                            title=" ".join(a['q'].split()) + " | Sport Endorse Help",
+                            redirect="/help" + HELP_REDIRECTS[a["slug"]]))
+            continue
         b, ld = article_body(ctx, a)
         out.append(dict(path=f"help/{a['slug']}.html",
                         title=_seo_title(a['q'], " | Sport Endorse Help"),

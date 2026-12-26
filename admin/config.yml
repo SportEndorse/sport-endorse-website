@@ -297,7 +297,8 @@ collections:
               - { label: "Terms clause (internal)", name: "clause", widget: "string", required: false, hint: "Terms and Conditions clause this answer relies on. Not shown on the page." }
               - { label: "Internal note", name: "note", widget: "text", required: false, hint: "What isn't confirmed yet. Never shown on the page; the chat uses it for Partial answers." }
               - { label: "Question", name: "q", widget: "string" }
-              - { label: "Answer", name: "a", widget: "text", hint: "Plain text. Blank line between paragraphs; '1.' lines for steps; '- ' lines for bullets; **double asterisks** for button and menu names." }
+              - { label: "Answer", name: "a", widget: "text", hint: "Plain text. Blank line between paragraphs; '1.' lines for steps; '- ' lines for bullets; **double asterisks** for button and menu names. Web and email addresses written in full (https://www.sportendorse.com/..., name@sportendorse.com) become links." }
+              - { label: "Search keywords (optional)", name: "keywords", widget: "string", required: false, hint: "Extra words people might search with, separated by spaces, e.g. join sign up register. Counted like words in the question. Not shown on the page." }
               - { label: "Video guide ID (optional)", name: "guide", widget: "string", required: false, hint: "Shows that video under the answer, e.g. verify." }
 
   - name: "careers"

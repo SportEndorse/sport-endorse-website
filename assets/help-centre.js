@@ -2,7 +2,10 @@
    Help centre (/help): user-type chooser, chat and browsable answers.
 
    Ported from the developer handoff prototype
-   (sport-endorse-help-section/index.html, 11 Dec 2026). Changes for the site:
+   (sport-endorse-help-section/index.html, 11 Dec 2026), updated to the v1.8
+   prototype (18 Dec 2026: links in answers, one answer open at a time, back to
+   top, #q-<id> links, typo-tolerant search, "keywords", chat call to action).
+   Changes for the site:
    - wrapped in its own scope, and only looks inside #se-help;
    - reads /help/knowledge-base.json, which build.py generates from
      content/help-knowledge-base.json without the internal review fields
@@ -25,18 +28,23 @@
     chatUrl: '/api/support-chat',
     chatTimeoutMs: 30000,
     suggestions: {
-      talent: ['How do I get verified?', 'There is no Apply button', 'How much commission do I pay?', 'When do I get paid?'],
-      brand: ['How do I post an opportunity?', 'Why does the offer show a lower amount?', 'Can I message an athlete directly?', 'When do I pay?'],
+      talent: ['How do I get verified?', 'There is no Apply button', 'How much commission do I pay?', 'When do I get paid?', 'How do I get speaking work?'],
+      brand: ['How do I post an opportunity?', 'Why does the offer show a lower amount?', 'Can I message an athlete directly?', 'When do I pay?', 'How do I book a keynote speaker?'],
       agency: ['How do agencies use Sport Endorse?', 'What is the Agent Partner Programme?', 'What commission applies to deals?'],
       university: ['How does NIL work for universities?', 'What is the Sport Endorse Academy?', 'How do our student-athletes join?']
     },
-    // Each user type: display name, heading, how the assistant is told who it is talking to, and a line under the heading.
+    // Each user type: display name, heading, how the assistant is told who it is talking to, a line under the heading,
+    // and the call to action shown under the chat box (cta).
     // The "who" text is repeated in api/support-chat.py (ROLES); keep the two in step.
     roles: {
-      talent: {name: 'Talent', title: 'Answers for Talent', who: 'Talent (an athlete or creator)', sub: 'How the website works today. Open a question to see the answer.'},
-      brand: {name: 'Brand', title: 'Answers for Brands', who: 'a Brand (a company booking talent)', sub: 'How the website works today. Open a question to see the answer.'},
-      agency: {name: 'Agency', title: 'Answers for Agencies', who: 'an agency (a marketing agency running client campaigns, or a sports agency or agent representing athletes)', sub: 'This section is new and still short. Marketing agencies will find step-by-step help under Brand.'},
-      university: {name: 'University', title: 'Answers for Universities', who: 'a university or college running an NIL programme for student-athletes', sub: 'This section is new and still short. Step-by-step help for student-athletes is under Talent.'}
+      talent: {name: 'Talent', title: 'Answers for Talent', who: 'Talent (an athlete or creator)', sub: 'How the website works today. Open a question to see the answer.',
+        cta: {text: 'New to Sport Endorse? Joining is free.', label: 'Create your free profile', href: 'https://platform.sportendorse.com/signup/talent'}},
+      brand: {name: 'Brand', title: 'Answers for Brands', who: 'a Brand (a company booking talent)', sub: 'How the website works today. Open a question to see the answer.',
+        cta: {text: 'Thinking of joining? Talk to the team.', label: 'Book a demo', href: 'https://www.sportendorse.com/demo'}},
+      agency: {name: 'Agency', title: 'Answers for Agencies', who: 'an agency (a marketing agency running client campaigns, or a sports agency or agent representing athletes)', sub: 'This section is new and still short. Marketing agencies will find step-by-step help under Brand.',
+        cta: {text: 'Thinking of joining? Talk to the team.', label: 'Book a demo', href: 'https://www.sportendorse.com/demo'}},
+      university: {name: 'University', title: 'Answers for Universities', who: 'a university or college running an NIL programme for student-athletes', sub: 'This section is new and still short. Step-by-step help for student-athletes is under Talent.',
+        cta: {text: 'Planning an NIL programme? Talk to the team.', label: 'Book a demo', href: 'https://www.sportendorse.com/demo'}}
     }
   };
 
@@ -45,13 +53,25 @@
     get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
     set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
   };
-  let KB = null, role = null, endpoint = '';
+  let KB = null, role = null, shown = null, endpoint = '';   // shown: the user type whose answers are on the page
   let chatHistory = [], busy = false;
 
   /* ---------- text helpers ---------- */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  function md(src){                       // escape first, then a small safe subset: paragraphs, lists, **bold**
-    const inline = t => t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  /* Web addresses on these hosts, and any email address, become links inside answers (added 18 Dec 2026).
+     Anything else stays as plain text, so a chat reply can never produce a link to an unknown site. */
+  const LINK_HOSTS = /^https:\/\/((www|platform)\.)?sportendorse\.com(\/|#|$)|^https:\/\/apps\.apple\.com\/|^https:\/\/play\.google\.com\//;
+  function autolink(t){                    // t is already HTML-escaped
+    return t.replace(/(https?:\/\/(?:(?!&quot;|&#39;|&lt;|&gt;)\S)+)|([A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g, (m, url, mail) => {
+      if (mail) return '<a href="mailto:' + mail + '">' + mail + '</a>';
+      const tail = (url.match(/[.,;:!?)\]]+$/) || [''])[0];          // sentence punctuation stays outside the link
+      const href = url.slice(0, url.length - tail.length);
+      if (!LINK_HOSTS.test(href)) return m;
+      return '<a href="' + href + '" target="_blank" rel="noopener">' + href.replace(/^https?:\/\/(www\.)?/, '') + '</a>' + tail;
+    });
+  }
+  function md(src){                       // escape first, then a small safe subset: paragraphs, lists, **bold**, links
+    const inline = t => autolink(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
     let out = '', list = null;
     const close = () => { if (list){ out += '</' + list + '>'; list = null; } };
     for (const raw of esc(src).split('\n')){
@@ -72,13 +92,48 @@
     opportunities:'opportunity',opportunity:'opportunity',gig:'opportunity',job:'opportunity',subscription:'subscribe',subscriptions:'subscribe',
     invoice:'pay',invoices:'pay',price:'fee',prices:'fee',cost:'fee',costs:'fee',rate:'commission',percentage:'commission',cut:'commission',
     message:'messenger',messages:'messenger',chat:'messenger',contact:'messenger',id:'verify',passport:'verify',iban:'bank',account:'account',
-    declined:'decline',confirmed:'confirm',confirming:'confirm',button:'button',missing:'no',gone:'no'};
-  function tokens(s){
-    return String(s).toLowerCase().replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(t => t && !STOP.has(t))
+    declined:'decline',confirmed:'confirm',confirming:'confirm',button:'button',missing:'no',gone:'no',
+    signup:'join',register:'join',registration:'join',demos:'demo',
+    login:'log',logon:'log',signin:'log',forgot:'forgotten',delete:'close',deleted:'close',deleting:'close',deletion:'close',
+    apps:'app',download:'app',iphone:'app',android:'app',agents:'agent',
+    speaker:'speak',speakers:'speak',speaking:'speak',speech:'speak',talk:'speak',talks:'speak',keynotes:'keynote',
+    panels:'panel',panellist:'panel',panelist:'panel',appearances:'appearance',events:'event',book:'book',booking:'book',bookings:'book',
+    filmed:'record',filming:'record',recorded:'record',recording:'record',travel:'travel',expenses:'travel',accommodation:'travel',hotel:'travel'};
+  const words = s => String(s).toLowerCase().replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(Boolean);
+  function tokens(s, fuzzy){
+    return words(s).map(t => fuzzy ? fixTypo(t) : t).filter(t => !STOP.has(t))
       .map(t => ALIAS[t] || (t.length > 4 ? t.replace(/(ing|ed|es|s)$/,'') : t));
   }
+  /* Small spelling mistakes (added 18 Dec 2026): a word the help content does not contain is swapped for the
+     closest word it does contain, within 1 edit (words of 5 to 7 letters) or 2 edits (8 letters or more). */
+  const VOCAB = new Set();
+  function editDistance(a, b, max){
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    let prev = Array.from({length: b.length + 1}, (_, j) => j), prev2 = null;
+    for (let i = 1; i <= a.length; i++){
+      const cur = [i]; let low = i;
+      for (let j = 1; j <= b.length; j++){
+        let d = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+        if (prev2 && i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) d = Math.min(d, prev2[j-2] + 1);
+        cur[j] = d; if (d < low) low = d;
+      }
+      if (low > max) return max + 1;
+      prev2 = prev; prev = cur;
+    }
+    return prev[b.length];
+  }
+  function fixTypo(w){
+    if (w.length < 5 || /\d/.test(w) || VOCAB.has(w) || STOP.has(w) || ALIAS[w]) return w;
+    const max = w.length >= 8 ? 2 : 1;
+    let best = w, bestD = max + 1;
+    for (const v of VOCAB){
+      const d = editDistance(w, v, max);
+      if (d < bestD){ bestD = d; best = v; if (d === 1) break; }
+    }
+    return best;
+  }
   function rank(query){
-    const qt = [...new Set(tokens(query))];
+    const qt = [...new Set(tokens(query, true))];
     if (!qt.length) return [];
     return visible().map(e => {
       let s = 0;
@@ -127,11 +182,19 @@
     }
     jump.innerHTML = chips; list.innerHTML = html;
   }
+  /* One answer open at a time: opening a question closes the one that was open before (added 18 Dec 2026). */
+  const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  function closeOthers(keep){
+    let closed = false;
+    $('#list').querySelectorAll('details[open]').forEach(d => { if (d !== keep){ d.open = false; closed = true; } });
+    return closed;
+  }
   function openEntry(id){
     if ($('#search').value){ $('#search').value = ''; renderTopics(); }
     const el = document.getElementById('q-' + id);
     if (!el) return;
-    el.open = true; el.scrollIntoView({behavior:'smooth', block:'center'});
+    closeOthers(el);
+    el.open = true; el.scrollIntoView({behavior:smooth(), block:'center'});
   }
 
   /* ---------- chat column ---------- */
@@ -172,7 +235,9 @@
       const e = hits[0].e;
       return {answer: '**' + e.q + '**\n\n' + e.a, sources: hits.slice(0,3).map(x => x.e.id)};
     }
-    return {answer: 'I could not find that in our help content. Try different words, browse the topics, or email ' + KB.contact.general + ' and the team will help.', sources: []};
+    const c = CONFIG.roles[role].cta;
+    const extra = c && role !== 'talent' ? ' If you are thinking of joining Sport Endorse, book a demo at ' + c.href : '';
+    return {answer: 'I could not find that in our help content. Try different words, browse the topics, or email ' + KB.contact.general + ' and the team will help.' + extra, sources: []};
   }
 
   /* ===== BACKEND =================================================================
@@ -225,16 +290,30 @@
     root.classList.toggle('has-role', !!r);
     $('#heroSub').textContent = r ? 'Ask a question or browse the answers. Switch below if we have you wrong.' : 'Tell us who you are, then ask a question or browse the answers.';
     root.querySelectorAll('.seg a').forEach(a => a.setAttribute('aria-current', String(a.dataset.role === r)));
-    if (!r || !KB) return;
+    if (!r || !KB){ shown = null; return; }
     store.set('se-help-role', r);
     $('#topicsTitle').textContent = CONFIG.roles[r].title;
     $('#topicsSub').textContent = CONFIG.roles[r].sub;
     $('#search').value = '';
+    const c = CONFIG.roles[r].cta;
+    $('#chatCta').innerHTML = c ? '<span>' + esc(c.text) + '</span><a class="seh-pill y" href="' + esc(c.href) + '" target="_blank" rel="noopener">' + esc(c.label) + '</a>' : '';
     renderTopics(); resetChat(); setMode();
+    shown = r;
   }
   function route(){
     const h = location.hash.replace('#','');
     const saved = store.get('se-help-role');
+    if (KB && h.startsWith('q-')){          // a link straight to one question, e.g. /help#q-t-cost (added 18 Dec 2026)
+      const e = byId(h.slice(2));
+      if (e && e.status !== 'hold'){
+        const r = e.audience === 'both' ? (role || (saved === 'brand' ? 'brand' : 'talent')) : e.audience;
+        // Compare with what is on the page, not with role: on a fresh load the first route() sets role
+        // before the answers arrive, so the list is still empty (fix to the v1.8 prototype, 26 Dec 2026).
+        if (r !== shown) setRole(r);
+        openEntry(e.id);
+        return;
+      }
+    }
     setRole(CONFIG.roles[h] ? h : (role || (CONFIG.roles[saved] ? saved : null)));
   }
 
@@ -248,13 +327,37 @@
   $('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); submitAsk(); } });
   $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ask(b.textContent); });
   $('#log').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openEntry(b.dataset.open); });
-  $('#jump').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (b){ const el = document.getElementById(b.dataset.sec); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); } });
+  $('#jump').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (b){ const el = document.getElementById(b.dataset.sec); if (el) el.scrollIntoView({behavior:smooth(), block:'start'}); } });
   $('#search').addEventListener('input', renderTopics);
+  /* One answer open at a time. The toggle event does not bubble, so it is caught in the capture phase.
+     When an answer above the clicked question closes, the page is nudged so the clicked question stays where it was. */
+  $('#list').addEventListener('toggle', e => {
+    const d = e.target;
+    if (d.tagName !== 'DETAILS' || !d.open) return;
+    const before = d.getBoundingClientRect().top;
+    if (closeOthers(d)) window.scrollBy({top: d.getBoundingClientRect().top - before, behavior:'instant'});
+  }, true);
+  /* Back to top (added 18 Dec 2026) */
+  let topTick = false;
+  window.addEventListener('scroll', () => {
+    if (topTick) return;
+    topTick = true;
+    requestAnimationFrame(() => { topTick = false; $('#toTop').hidden = window.scrollY < 500; });
+  }, {passive:true});
+  $('#toTop').addEventListener('click', () => {
+    window.scrollTo({top:0, behavior:smooth()});
+    $('#helpTop').focus({preventScroll:true});
+  });
   window.addEventListener('hashchange', route);
 
   route();                                  // show the right layout straight away; content fills in when loaded
   fetch(CONFIG.kbUrl).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(kb => {
-    kb.entries.forEach(e => { e._q = new Set(tokens(e.q)); e._a = new Set(tokens(e.a)); e._s = new Set(tokens(e.section)); });
+    kb.entries.forEach(e => {
+      e._q = new Set(tokens(e.q + ' ' + (e.keywords || '')));   // keywords: extra search words, weighted like the question
+      e._a = new Set(tokens(e.a)); e._s = new Set(tokens(e.section));
+      for (const f of [e.q, e.a, e.section, e.keywords || '']) words(f).forEach(w => { if (w.length >= 4) VOCAB.add(w); });
+    });
+    Object.keys(ALIAS).forEach(w => VOCAB.add(w));
     KB = kb; route();
   }).catch(() => {
     $('#chooser').hidden = true; $('#help').hidden = false;

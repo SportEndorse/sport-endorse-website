@@ -153,13 +153,15 @@ If it still says `false` with both variables set, the function cannot read
 
 ### Cost, roughly
 
-A Talent or Brand question sends about 6,000 to 7,000 tokens of help content,
-and an answer is usually a few hundred tokens. The content is cached for 5
+With the v1.8 help content (Dec 2026), a Talent or Brand question sends about
+11,000 to 12,000 tokens of help content (Agency and University far less), and
+an answer is usually a few hundred tokens. The content is cached for 5
 minutes, so follow-up questions read it at a small fraction of the price.
-As a guide at current list prices, a first question costs about 4 cents on
-`claude-opus-5-5`, about 2 cents on `claude-sonnet-5-5` and about a tenth of a
-cent on `claude-haiku-5-5`, and follow-ups cost less. Check current pricing
-before deciding. Each logged line includes the token usage, so you can check
+As a rough guide, scaled from list prices checked for the smaller v1.2
+content, a first question costs about 7 cents on `claude-opus-5-5`, about 4
+cents on `claude-sonnet-5-5` and about a fifth of a cent on
+`claude-haiku-5-5`, and follow-ups cost less. The cost grows with the help
+content. Check current pricing before deciding. Each logged line includes the token usage, so you can check
 the real cost.
 
 ### Logging

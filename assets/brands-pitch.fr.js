@@ -74,7 +74,7 @@ let tidy=false;
 $("#tidybtn").onclick=()=>{tidy=!tidy;$$("#scatter span").forEach((s,i)=>{if(tidy){s.dataset.o=s.getAttribute("style");s.style.left=(i%2?210:10)+"px";s.style.top=(Math.floor(i/2)*62+40)+"px";s.style.transform="none";s.style.borderColor="#FFCE00";s.style.width="190px";s.textContent="✓ "+bits[i]}else{s.setAttribute("style",s.dataset.o);s.textContent=bits[i]}});$("#tidybtn").textContent=tidy?"Show the old way ←":"Put it in one place →"};
 
 // ---------- STEPS ----------
-const ST=[["Discover","Search 12,000+ verified athletes by sport, market and audience."],["Match","Fit scores rank talent against your brief."],["Connect","Message athletes and reps directly in-app."],["Agree","Deliverables, rights and approvals signed digitally."],["Pay","Funds held until delivery. Multi-currency payouts."],["Measure","Campaign results measured through our integrated measurement partner."]];
+const ST=[["Discover","Search 12,000+ verified athletes by sport, market and audience."],["Match","Fit scores rank talent against your brief."],["Connect","Message athletes and reps directly in-app."],["Agree","Deliverables, rights and approvals signed digitally."],["Pay","Pay by card when the deal completes. Multi-currency payouts."],["Measure","Campaign results measured through our integrated measurement partner."]];
 $("#steps").innerHTML=ST.map(([t,d],i)=>`<div class="step ${i===0?"on":""}"><small>0${i+1}</small><h3>${t}</h3><p>${d}</p></div>`).join("");
 let si=0;const stepTimer=setInterval(()=>{si=(si+1)%6;$$(".step").forEach((s,i)=>s.classList.toggle("on",i===si))},1800);
 $$(".step").forEach((s,i)=>s.onmouseenter=()=>{clearInterval(stepTimer);$$(".step").forEach((x,j)=>x.classList.toggle("on",i===j))});
@@ -308,7 +308,7 @@ function typeInto(sel,txt,cb){let n=0;const el=$(sel);const t=setInterval(()=>{e
 $("#pfill").onclick=()=>typeInto("#p-name","Motion Audio Ltd",()=>typeInto("#p-card","4242 4242 4242 4242",()=>typeInto("#p-exp","12 / 28",()=>typeInto("#p-cvc","123"))));
 $("#pgo").onclick=()=>{if(!$("#p-card").value){$("#pfill").click();return}
  const b=$("#pgo");b.disabled=true;b.innerHTML=`<span class="spin"></span>Traitement…`;
- setTimeout(()=>{b.innerHTML="✓ Paid";setTimeout(()=>{$("#pay").hidden=true;const a=payFor;a.stage="paid";a.dchat.push({t:"sys",x:`✓ Paiement de ${money(a.price)} reçu. Les fonds sont bloqués jusqu'à la fin du travail.`});renderDeals();toast("Paiement effectué")},700)},1500)};
+ setTimeout(()=>{b.innerHTML="✓ Paid";setTimeout(()=>{$("#pay").hidden=true;const a=payFor;a.stage="paid";a.dchat.push({t:"sys",x:`✓ Paiement de ${money(a.price)} reçu.`});renderDeals();toast("Paiement effectué")},700)},1500)};
 fillAll();function fillAll(){onCountry();renderSports()}
 $("#c-sport").innerHTML+=SPORTLIST.map(x=>`<option>${x}</option>`).join("");
 
@@ -325,7 +325,7 @@ const J=[["9,214","Profiles scanned",100],["184","Matching athletes",62],["31","
 $("#journey").innerHTML=J.map(([n,l,w])=>`<div class="jstep rv"><div class="top"><span class="muted">${l}</span><b>${n}</b></div><div class="bar"><i data-w="${w}" style="width:0"></i></div></div>`).join("");
 
 // ---------- REGIONS ----------
-const RG=[["USA","NIL + pro talent","College NIL programmes and pro athletes across 50 states, with compliant contracts built in."],["Ireland","GAA, rugby + more","Our home market — GAA, rugby, athletics and 40+ sports, from inter-county to Olympians."],["UK","Multi-sport","Football, rugby, cricket, athletics and fast-growing women's sport audiences."],["Europe","Multi-market","Run one campaign across DE, FR, ES, NL and more with local talent in each."],["South Africa","Schools rugby + pro","Local platform presence, schools rugby and national-team athletes."],["Global","85+ countries","Multi-currency payouts and verified talent in 85+ countries."]];
+const RG=[["USA","NIL + pro talent","College NIL programmes and pro athletes across 50 states, with compliant contracts built in."],["Ireland","GAA, rugby + more","Our home market — GAA, rugby, athletics and 40+ sports, from inter-county to Olympians."],["UK","Multi-sport","Football, rugby, cricket, athletics and fast-growing women's sport audiences."],["Europe","Multi-market","Run one campaign across DE, FR, ES, NL and more with local talent in each."],["South Africa","Schools rugby + pro","Local platform presence, schools rugby and national-team athletes."],["Global","120+ countries","Multi-currency payouts and verified talent in 120+ countries."]];
 let rsel=1;function renderReg(){$("#regions").innerHTML=RG.map(([n,d],i)=>`<div class="card reg ${i===rsel?"on":""}" data-i="${i}"><b>${n}</b><p class="muted">${d}</p></div>`).join("");$("#regdetail").innerHTML=`<b>${RG[rsel][0]}:</b> <span class="muted">${RG[rsel][2]}</span> <a href="#try" style="color:#9A7B00;font-weight:600;margin-left:8px">Find athletes here →</a>`;$$(".reg").forEach(r=>r.onclick=()=>{rsel=+r.dataset.i;renderReg()})}renderReg();
 
 // reveal
